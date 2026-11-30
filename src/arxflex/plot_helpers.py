@@ -51,14 +51,20 @@ def reg_column(r, term_name):
 
 
 def contribution(r, term_name):
-    """sum_i theta_i * term(k-i): the term's part of the one-step prediction.
-    theta of a term is ordered oldest lag first, as in CompiledModel._lags();
-    the first `lags` samples have no full lag window and are NaN."""
+    """sum(theta) * term(k): the term's regression input times the sum of its
+    coefficients over the lags, in units of the output per sample.
+
+    With the AR coefficients summing to about 1, as for a discretised RC
+    model, y(k) - y(k-1) is about sum over the terms of sum(theta) * term, so
+    this is the change of the output per sample that the term causes: for a
+    heat flow, the heat per sample divided by the heat capacity ("relative
+    energy"). It follows the shape of the term, e.g. of the valve curve.
+
+    It is not the lagged sum sum_i theta_i * term(k-i) that enters the one-step
+    prediction: when the coefficients of the lags have opposite signs, that sum
+    is dominated by the change of the term from one sample to the next."""
     x = reg_column(r, term_name)
-    th = np.asarray(r["theta"], float)[r["theta_of"][term_name]]
-    q, out = len(th), np.full(len(x), np.nan)
-    out[q:] = sum(th[i] * x[i:len(x) - q + i] for i in range(q))
-    return out
+    return float(np.sum(r["theta"][r["theta_of"][term_name]])) * x
 
 
 class TimeAxis:
@@ -161,10 +167,10 @@ def stacked_figure(r, draw_top, title, axis, inputs=(), reginput=(),
     # fitted nonlinear parameters, before lagging and before theta.
     draw_terms([next(rows) for _ in reginput], reginput, reg_column,
                "regression input")
-    # The same multiplied by the fitted theta and summed over the lags: what
-    # the term adds to the one-step prediction, in units of the output.
+    # The same multiplied by the sum of its coefficients: the change of the
+    # output per sample the term causes (see contribution()).
     draw_terms([next(rows) for _ in regcontribution], regcontribution,
-               contribution, "contribution")
+               contribution, "per sample")
     axes[-1].set_xlabel(axis.label)
     axis.apply(axes)
     fig.suptitle(title)

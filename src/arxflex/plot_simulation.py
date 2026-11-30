@@ -21,10 +21,12 @@ def plot_simulation(r, name="model", inputs=(), reginput=(), regcontribution=(),
               evaluated at the fitted nonlinear parameters, which is how the
               nonlinear function actually enters the regression; "all" gives
               one panel per term of the model
-    regcontribution: term names, given as for `reginput`; plots what the term
-              adds to the one-step prediction, i.e. its regression input
-              multiplied by the fitted theta of each lag and summed over the
-              lags, sum_i theta_i * term(k-i); "all" as for `reginput`
+    regcontribution: term names, given as for `reginput`; plots the term's
+              regression input times the sum of its coefficients over the
+              lags, sum(theta) * term(k): the change of the output per sample
+              that the term causes, e.g. for a heat flow the heat per sample
+              divided by the heat capacity ("relative energy"), in units of the
+              output per sample; "all" as for `reginput`
     data    : the data frame, needed only for `inputs` that no formula uses, or
               when `time` is a column name
     per_day : samples per day; given, the time axis is in days instead of samples

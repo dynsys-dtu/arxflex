@@ -137,7 +137,7 @@ fig.tight_layout()
 model_sigmoid = {
     "AR": 1,
     "Ambient": "Ta - Ti",
-    "Heating": "v(sigmoid, Ti - Tset) * (Tfor - Ti)",
+    "Heating": "v(sigmoid, Tset - Ti) * (Tfor - Ti)",
 }
 # Fit it to the data 
 fit = fitmodel(df, "Ti", model_sigmoid)
@@ -166,7 +166,7 @@ plot_acf(fit, name=f"C{room} sigmoid");
 model_sigmoid = {
     "AR": 2,
     "Ambient": "Ta - Ti",
-    "Heating": "v(sigmoid, Ti - Tset) * (Tfor - Ti)",
+    "Heating": "v(sigmoid, Tset - Ti) * (Tfor - Ti)",
 }
 # Fit it to the data 
 fit = fitmodel(df, "Ti", model_sigmoid)
@@ -193,9 +193,8 @@ model_sigmoid = {
     "AR": 2,
     "Ambient": "Ta - Ti",
     "Solar": "s(timeofday, k=7, knots='free') * Ps",
-    "Heating": "v(sigmoid, Ti - Tset) * (Tfor - Ti)",
+    "Heating": "v(sigmoid, Tset - Ti) * (Tfor - Ti)",
 }
-
 
 # %%
 fit = fitmodel(df, "Ti", model_sigmoid)
@@ -225,7 +224,7 @@ plot_blocks(fit, max_day="Solar", time=df["time"]);
 #   a **B-spline over the time of day**. The spline describes how much of
 #   the radiation reaches the room at each hour (window orientation, shading).
 #   `k` is the number of knots.
-# - `"Heating": "v(sigmoid, Ti - Tset) * (Tfor - Ti)"` is the radiator. A
+# - `"Heating": "v(sigmoid, Tset - Ti) * (Tfor - Ti)"` is the radiator. A
 #   **sigmoid valve curve** in the distance to the set-point gives the valve
 #   opening, which multiplies the temperature difference that drives the heat
 #   flow.
@@ -239,7 +238,7 @@ model_sigmoid = {
     "AR": 2,
     "Ambient": "Ta - Ti",
     "Solar": "s(timeofday, k=5) * Ps",
-    "Heating": "v(sigmoid, Ti - Tset) * (Tfor - Ti)",
+    "Heating": "v(sigmoid, Tset - Ti) * (Tfor - Ti)",
 }
 
 # %% [markdown]
@@ -283,7 +282,9 @@ plot_blocks(fit_sigmoid, max_day="Solar", time=df["time"]);
 #
 # `plot_simulation()` draws the measured and simulated output. Panels can be added
 # below it: raw inputs (`inputs=`), and what each term contributes to the
-# prediction (`regcontribution=`), in °C.
+# change of the room temperature per sample (`regcontribution=`), in °C per
+# 30 min: the term's input times the sum of its coefficients, so a heat flow
+# relative to the heat capacity of the room.
 
 # %%
 plot_simulation(fit_sigmoid, name=f"C{room} sigmoid", per_day=PER_DAY, top=["Tset"],
@@ -316,7 +317,7 @@ plot_residuals(fit_sigmoid, name=f"C{room} sigmoid", per_day=PER_DAY, top=["Tset
 #
 # `plot_blocks()` draws each `s()` and `v()` at the fitted parameters, with
 # the knots marked. For the solar term this is the gain over the day. For the
-# heating term it is the valve opening against `Ti - Tset`.
+# heating term it is the valve opening against `Tset - Ti`.
 #
 # With `max_day="Solar"` a lower panel shows what the solar term adds to the
 # room temperature on the sunniest day (the largest daily sum of `Ps`): the
@@ -332,7 +333,7 @@ plot_blocks(fit_sigmoid, max_day="Solar", time=df["time"]);
 
 # %%
 valve = fit_sigmoid["functions"]["Heating"]
-print("valve opening at Ti - Tset = -1, 0, 1:", np.round(valve([-1.0, 0.0, 1.0]), 3))
+print("valve opening at Tset - Ti = -1, 0, 1:", np.round(valve([-1.0, 0.0, 1.0]), 3))
 
 # %% [markdown]
 # ## Other model structures
