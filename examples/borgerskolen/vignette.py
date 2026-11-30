@@ -187,7 +187,7 @@ model_sigmoid = {
 fit = fitmodel(df, "Ti", model_sigmoid)
 
 # %% [markdown]
-# See the estimation and optimization results of the entire period using the fit
+# Just check the RMSEs:
 # %%
 print_fit(fit, "RMSE")
 
@@ -242,30 +242,29 @@ model_sigmoid = {
     "Heating": "v(sigmoid, Tset - Ti) * (Tfor - Ti)",
 }
 
+# %% [markdown]
+# Check the RMSEs and see that they are considerably lower (before 0.1491 and 0.802):
 # %%
 fit = fitmodel(df, "Ti", model_sigmoid)
 print_fit(fit, "RMSE")
 
+
 # %% [markdown]
-# Sunny against cloudy days, side by side on the same scales: a morning bump in
-# the residuals only sunny days points to direct solar gain enters the room:
+# Again the residuals over the time of day for sunny and less sunny days, the morning bump is slightly reduced (still some high residuals can be see, should be investigated what goes on there):
 
 # %%
 plot_daily_residuals(fit, df, "Ps", 3.0, ["above", "below"],
                      name=f"Room C{room}", unit="kW/m²", daily_unit="kWh/m²");
 
 # %% [markdown]
-# A slight reduction in the bump around 9-10
-
+# Simulation is now much better:
 # %%
-#
-plot_acf(fit, name=f"C{room} sigmoid");
-#
 plot_simulation(fit, name=f"C{room} sigmoid", per_day=PER_DAY, top=["Tset"],
                 inputs=["Ta", "Ps"]);
+# %% [markdown]
+# The solar 
 #
 plot_blocks(fit, max_day="Solar", time=df["time"]);
-################################################################
 
 # %% [markdown]
 # ## Specifying a model
@@ -346,6 +345,29 @@ plot_blocks(fit_sigmoid, max_day="Solar", time=df["time"]);
 # %%
 plot_simulation(fit_sigmoid, name=f"C{room} sigmoid", per_day=PER_DAY, top=["Tset"],
                 inputs=["Ta", "Ps"]);
+
+# %% [markdown]
+# #### Testing: three versions of the contribution
+#
+# The same fit with the three choices of `contribution=`:
+#
+# - `"sample"` (default): sum(theta) * input, °C per sample.
+# - `"gain"`: the input times the DC gain of the term,
+#   sum(theta) / (1 - sum of the AR coefficients), °C in steady state. The AR
+#   panel is -Ti.
+# - `"gain_loop"`: as `"gain"`, but the Ti in `Ambient` (Ta - Ti) is moved to
+#   the left-hand side, so the denominator is 1 - sum(a) + sum(theta_Ambient),
+#   and the Ambient panel shows only gain * Ta.
+
+# %%
+for kind in ["sample", "gain", "gain_loop"]:
+    plot_simulation(fit_sigmoid, name=f"C{room} sigmoid, contribution={kind!r}",
+                    per_day=PER_DAY, top=["Tset"], contribution=kind)
+# The denominators of the two gains
+a_sum = fit_sigmoid["theta"][fit_sigmoid["theta_of"]["AR"]].sum()
+amb_sum = fit_sigmoid["theta"][fit_sigmoid["theta_of"]["Ambient"]].sum()
+print(f"1 - sum(a) = {1 - a_sum:.5f}  (gain)")
+print(f"1 - sum(a) + sum(theta_Ambient) = {1 - a_sum + amb_sum:.5f}  (gain_loop)")
 
 # %% [markdown]
 # ### Residuals

@@ -6,7 +6,8 @@ TOP_COLOURS = ("grey", "purple", "teal")
 
 
 def plot_simulation(r, name="model", inputs=(), reginput=(), regcontribution="all",
-                    data=None, per_day=None, time=None, xlim=None, top=()):
+                    data=None, per_day=None, time=None, xlim=None, top=(),
+                    contribution="sample"):
     """Measured and simulated output, with panels of inputs and terms below.
 
     r       : the result dict from fitmodel()
@@ -48,6 +49,19 @@ def plot_simulation(r, name="model", inputs=(), reginput=(), regcontribution="al
     top     : columns drawn in the upper panel with the measured and simulated
               output, on the same axis, e.g. ["Tset"] for the set-point; taken
               from `data`, or from the columns the model already read
+    contribution: what the `regcontribution` panels show. "sample" (default):
+              sum(theta) * term(k), the change of the output per sample, as
+              above. "gain": the term times the DC gain of its transfer
+              function, sum(theta) / (1 - sum of the AR coefficients): the
+              steady-state change of the output the term gives, in units of
+              the output; "AR" is then -y, so all panels again sum to about
+              zero. With the AR coefficients summing to near 1 the gains are
+              large and uncertain. "gain_loop": as "gain", but a linear term
+              that is affine in the output, such as "Ta - Ti", has its output
+              part moved to the left-hand side, i.e. into the denominator
+              1 - sum(a) - beta * sum(theta) (beta = -1 for "Ta - Ti"); its
+              panel then shows only gain * Ta, and the gains are smaller and
+              better determined. The output inside a nonlinear term stays.
 
     Returns the matplotlib figure.
     """
@@ -67,4 +81,4 @@ def plot_simulation(r, name="model", inputs=(), reginput=(), regcontribution="al
         title += f", simulation RMSE {r['rmse_sim']:.3f}"
     axis = TimeAxis(r, per_day, time, data, xlim)
     return stacked_figure(r, draw, title, axis, inputs, reginput,
-                          regcontribution, data)
+                          regcontribution, data, contribution)

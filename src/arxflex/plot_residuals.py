@@ -7,14 +7,16 @@ TOP_COLOURS = ("grey", "purple", "teal")
 
 
 def plot_residuals(r, name="model", inputs=(), reginput=(), regcontribution=(),
-                   data=None, per_day=None, time=None, xlim=None, top=()):
+                   data=None, per_day=None, time=None, xlim=None, top=(),
+                   contribution="sample"):
     """The one-step residuals (top), the one-step prediction with the
     observations (below it), and then panels of inputs and terms, all on one
     time axis: to find what the inputs and terms did where the residuals are
     large, zoomed in with `xlim`.
 
     The arguments are those of plot_simulation(); `top` adds columns to the
-    panel of the prediction and observations, e.g. ["Tset"].
+    panel of the prediction and observations, e.g. ["Tset"]; `contribution`
+    ("sample", "gain" or "gain_loop") sets what the `regcontribution` panels show.
 
     Returns the matplotlib figure.
     """
@@ -37,4 +39,4 @@ def plot_residuals(r, name="model", inputs=(), reginput=(), regcontribution=(),
     title = f"{name}: one-step residuals and prediction of {y_name}, RMSE {r['rmse']:.4f}"
     axis = TimeAxis(r, per_day, time, data, xlim)
     return stacked_figure(r, [draw_residuals, draw_prediction], title, axis,
-                          inputs, reginput, regcontribution, data)
+                          inputs, reginput, regcontribution, data, contribution)
