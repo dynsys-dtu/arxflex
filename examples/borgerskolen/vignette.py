@@ -381,7 +381,7 @@ plot_acf(fit_sigmoid, name=f"C{room} sigmoid");
 # prediction and the observations below them, and then the same panels as
 # `plot_simulation()`, so large residuals can be matched with what the inputs
 # and terms did at that time. Zoom in on a period with `xlim=`, e.g.
-# `xlim=(10, 13)` for days 10 to 13.
+# `xlim=["2021-03-10", "2021-03-13"]`.
 
 # %%
 plot_residuals(fit_sigmoid, name=f"C{room} sigmoid", top=["Tset"],
@@ -463,11 +463,11 @@ summary[["n_nonlinear", "success", "S", "sigma", "rmse_onestep", "rmse"]].round(
 
 # %%
 fig, ax = plt.subplots(figsize=(10, 3.5))
-t = np.arange(len(df)) / fit_sigmoid["per_day"]
+t = df["time"]
 ax.plot(t, df["Ti"], color="black", lw=1, label="measured")
 for label, f in fits.items():
     ax.plot(t, f["sim"], lw=1, label=f"{label} ({f['rmse_sim']:.3f})")
-ax.set_xlabel("Time [days]")
+ax.set_xlabel("Time")
 ax.set_ylabel("Ti [°C]")
 ax.legend(ncol=3, fontsize=9)
 ax.grid(alpha=0.4)

@@ -37,16 +37,17 @@ def plot_simulation(r, name="model", inputs=(), reginput=(), regcontribution="al
               used for models with different terms
     data    : the data frame, needed only for `inputs` that no formula uses, or
               when `time` is a column name
-    per_day : samples per day; given, the time axis is in days instead of
-              samples. By default it comes from the fit, when the data had a
-              time column (see fitmodel)
+    per_day : samples per day; given, the time axis is in days counted from
+              the first sample instead of dates
     time    : time stamps of the samples, one per row of the data the model was
-              fitted to, or the name of that column in `data`; given, the time
-              axis shows them (and `per_day` is not needed)
-    xlim    : (lo, hi) range of the time axis. With `time`, give time stamps,
+              fitted to, or the name of that column in `data`; the time axis
+              shows them as dates. By default the time stamps of the fit, when
+              the data had a time column (see fitmodel); without them, and
+              without `per_day`, the axis is in sample numbers
+    xlim    : (lo, hi) range of the time axis. With dates, give time stamps,
               e.g. ["2021-03-01 10:00", "2021-03-01 12:00"]; a string without a
-              time zone is read in the time zone of `time`. Without `time`, give
-              days (with `per_day`) or sample numbers. The y-axes are scaled to
+              time zone is read in the time zone of the time stamps. Otherwise
+              give days (with `per_day`) or sample numbers. The y-axes are scaled to
               the data inside the range.
     top     : columns drawn in the upper panel with the measured and simulated
               output, on the same axis, e.g. ["Tset"] for the set-point; taken

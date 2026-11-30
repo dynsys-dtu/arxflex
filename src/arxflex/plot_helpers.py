@@ -143,7 +143,8 @@ def affine_in_output(r):
 
 
 class TimeAxis:
-    """The time axis of a fit: samples, days (per_day) or time stamps (time).
+    """The time axis of a fit: samples, days (per_day) or time stamps (time;
+    by default those of the fit, when the data had a time column).
 
     t       : x values, one per row of the data
     label   : x-axis label
@@ -154,13 +155,17 @@ class TimeAxis:
     def __init__(self, r, per_day=None, time=None, data=None, xlim=None):
         n = len(r["y_data"])
         if per_day is None and time is None:
-            per_day = r.get("per_day")          # from the time column of the data
+            time = r.get("time")                # from the time column of the data
         self.dates = time is not None
         if self.dates:
             t = _time_stamps(data[time] if isinstance(time, str) else time)
             if len(t) != n:
                 raise ValueError(f"time has {len(t)} values, but the data has {n} rows")
-            self.label = "Time"
+            # Within one calendar year the dates are shown without the year,
+            # which goes into the axis label instead
+            years = sorted({int(y) for y in _years(t)})
+            self.one_year = len(years) == 1
+            self.label = f"Time ({years[0]})" if self.one_year else "Time"
             if xlim is not None:
                 xlim = [_time_stamp(v, t) for v in xlim]
         else:
@@ -176,9 +181,17 @@ class TimeAxis:
         if self.dates:
             import matplotlib.dates as mdates
             loc = mdates.AutoDateLocator()
+            # days as YYYY-mm-dd; zoomed in to hours, the date goes to the
+            # offset at the end of the axis
+            day = "%m-%d" if self.one_year else "%Y-%m-%d"
+            month = "%b" if self.one_year else "%Y-%m"
+            fmt = mdates.ConciseDateFormatter(
+                loc, formats=["%Y", month, day, "%H:%M", "%H:%M", "%S.%f"],
+                zero_formats=["", month, day, day, "%H:%M", "%H:%M"],
+                offset_formats=["", "", "", day, day, day + " %H:%M"])
             for ax in axes:
                 ax.xaxis.set_major_locator(loc)
-                ax.xaxis.set_major_formatter(mdates.ConciseDateFormatter(loc))
+                ax.xaxis.set_major_formatter(fmt)
         if self.xlim is not None:
             for ax in axes:
                 ax.set_xlim(*self.xlim)          # also for axes that don't share x
@@ -270,6 +283,13 @@ def _time_stamps(time):
     except ImportError:
         return np.asarray(time, dtype="datetime64[ns]")
     return pd.DatetimeIndex(time)
+
+
+def _years(t):
+    """The calendar year of each time stamp (pandas or numpy datetime64)."""
+    if hasattr(t, "year"):
+        return np.asarray(t.year)
+    return np.asarray(t, dtype="datetime64[Y]").astype(int) + 1970
 
 
 def _time_stamp(value, t):
