@@ -5,11 +5,25 @@
 #   html:
 #     toc: true
 #     embed-resources: true
+#     fig-format: retina
 #     include-in-header:
 #       text: |
 #         <style>
-#         .cell-output-display img { max-width: 100%; height: auto; }
+#         .cell-output-display img { max-width: 100%; height: auto; cursor: zoom-in; }
 #         </style>
+#         <script>
+#         // Click a figure: open it at full resolution in a new tab, to zoom.
+#         // The images are embedded as data: URLs, which browsers don't open
+#         // as a page, so the new tab gets a blob: URL of the same image.
+#         document.addEventListener("click", function (e) {
+#           var img = e.target.closest(".cell-output-display img");
+#           if (!img) return;
+#           e.preventDefault();
+#           var tab = window.open("", "_blank");
+#           fetch(img.src).then(function (r) { return r.blob(); })
+#             .then(function (b) { tab.location = URL.createObjectURL(b); });
+#         });
+#         </script>
 # jupyter: python3
 # execute:
 #   cache: true
@@ -151,7 +165,7 @@ print_fit(fit)
 # #### Plot the forecast over time
 # %%
 plot_simulation(fit, name=f"C{room} sigmoid", per_day=PER_DAY, top=["Tset"],
-                inputs=["Ta", "Ps"], regcontribution=[["Heating"]]);
+                inputs=["Ta", "Ps"]);
 
 # %% [markdown]
 # #### Is the ACF of the one-step residuals significant?
@@ -208,7 +222,7 @@ plot_daily_residuals(fit, df, "Ps", 3.0, ["above", "below"],
 plot_acf(fit, name=f"C{room} sigmoid");
 #
 plot_simulation(fit, name=f"C{room} sigmoid", per_day=PER_DAY, top=["Tset"],
-                inputs=["Ta", "Ps"], regcontribution=[["Heating"]]);
+                inputs=["Ta", "Ps"]);
 #
 plot_blocks(fit, max_day="Solar", time=df["time"]);
 ################################################################
@@ -281,15 +295,17 @@ plot_blocks(fit_sigmoid, max_day="Solar", time=df["time"]);
 # `fit["sim"]`.
 #
 # `plot_simulation()` draws the measured and simulated output. Panels can be added
-# below it: raw inputs (`inputs=`), and what each term contributes to the
-# change of the room temperature per sample (`regcontribution=`), in °C per
-# 30 min: the term's input times the sum of its coefficients, so a heat flow
-# relative to the heat capacity of the room.
+# below it: raw inputs (`inputs=`), and by default one panel per term with
+# what it contributes to the change of the room temperature per sample
+# (`regcontribution=`), in °C per 30 min: the term's input times the sum of
+# its coefficients, so a heat flow relative to the heat capacity of the room.
+# The last panel, `AR`, is the loss hidden in the AR part,
+# (sum of the AR coefficients - 1) * Ti. Together the panels sum to about zero
+# over the period: the heat that comes in also goes out.
 
 # %%
 plot_simulation(fit_sigmoid, name=f"C{room} sigmoid", per_day=PER_DAY, top=["Tset"],
-                inputs=["Ta", "Ps"],
-                regcontribution=[["Ambient", "Solar", "Heating"]]);
+                inputs=["Ta", "Ps"]);
 
 # %% [markdown]
 # ### Residuals

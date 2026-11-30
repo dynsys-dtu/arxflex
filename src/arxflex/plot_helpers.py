@@ -4,6 +4,8 @@ plot_residuals()."""
 
 import numpy as np
 
+from .compile_model import AR_KEY
+
 # Series colours within one panel; all series of a panel share one y-axis.
 INPUT_COLOURS = ("steelblue", "goldenrod", "purple", "teal")
 REG_COLOURS = ("seagreen", "firebrick", "purple", "goldenrod")
@@ -16,11 +18,20 @@ def as_panels(spec):
     return [[p] if isinstance(p, str) else list(p) for p in spec]
 
 
-def term_panels(r, spec, arg):
+def term_panels(r, spec, arg, with_ar=False, ignore_unknown=False):
     """Panels of term names, as as_panels(); "all" gives one panel per term.
-    `arg` is the argument name, for the error message."""
+    with_ar: "AR" is allowed too, and "all" ends with it (when the model has
+    output lags). ignore_unknown: names the model doesn't have are left out
+    (and panels left empty are dropped) instead of raising an error, so one
+    list can be used for models with different terms. `arg` is the argument
+    name, for the error message."""
     names = [t.name for t in r["compiled"].terms]
+    if with_ar and r["Nd"]:
+        names.append(AR_KEY)
     panels = [[nm] for nm in names] if spec == "all" else as_panels(spec)
+    if ignore_unknown:
+        panels = [[t for t in panel if t in names] for panel in panels]
+        return [panel for panel in panels if panel]
     unknown = [t for panel in panels for t in panel if t not in names]
     if unknown:
         raise ValueError(f"unknown term(s) {unknown} in {arg}; the model has {names}")
@@ -28,6 +39,8 @@ def term_panels(r, spec, arg):
 
 
 def term_text(r, term_name):
+    if term_name == AR_KEY:
+        return f"(sum of AR coefficients - 1) * {r['y']}"
     return next(t.text for t in r["compiled"].terms if t.name == term_name)
 
 
@@ -62,7 +75,15 @@ def contribution(r, term_name):
 
     It is not the lagged sum sum_i theta_i * term(k-i) that enters the one-step
     prediction: when the coefficients of the lags have opposite signs, that sum
-    is dominated by the change of the term from one sample to the next."""
+    is dominated by the change of the term from one sample to the next.
+
+    term_name "AR" gives (sum of the AR coefficients - 1) * y(k): the part of
+    the AR terms that acts as a loss in proportion to the output (zero when the
+    coefficients sum to 1). With it, the contributions of all terms sum to
+    y(k+1) - y(k) on average, and so to about zero over a long period."""
+    if term_name == AR_KEY:
+        a = np.asarray(r["theta"], float)[r["theta_of"][AR_KEY]]
+        return (float(np.sum(a)) - 1.0) * np.asarray(r["y_data"], float)
     x = reg_column(r, term_name)
     return float(np.sum(r["theta"][r["theta_of"][term_name]])) * x
 
@@ -117,7 +138,8 @@ def stacked_figure(r, draw_top, title, axis, inputs=(), reginput=(),
 
     inputs = as_panels(inputs)
     reginput = term_panels(r, reginput, "reginput")
-    regcontribution = term_panels(r, regcontribution, "regcontribution")
+    regcontribution = term_panels(r, regcontribution, "regcontribution",
+                                  with_ar=True, ignore_unknown=True)
     t = axis.t
 
     def draw_panel(ax, series, colours):
