@@ -149,8 +149,26 @@ def fitmodel(data, y, model, lags=None, n_train=None, refit_on_all_data=True,
     return r
 
 
-def print_fit(r):
-    """Print the parameters of a fit from fitmodel()."""
+def print_fit(r, part=None):
+    """Print the parameters of a fit from fitmodel().
+
+    part: None prints everything; "RMSE" prints only the one-step and the
+          simulation RMSE."""
+    if part is not None and str(part).upper() != "RMSE":
+        raise ValueError(f"part must be None or 'RMSE', not {part!r}")
+    if part is None:
+        _print_parameters(r)
+    print(f"One-step RMSE: {r['rmse']:.4f}, residual sd: {r['sigma']:.4f}")
+    if r["sim"] is not None:
+        if r["n_train"]:
+            print(f"Simulation RMSE: training {r['rmse_train']:.3f}, "
+                  f"after training period {r['rmse_test']:.3f}, all {r['rmse_sim']:.3f}")
+        else:
+            print(f"Simulation RMSE: {r['rmse_sim']:.3f}")
+
+
+def _print_parameters(r):
+    """print_fit() up to the RMSE lines: model, optimiser and coefficients."""
     c = r["compiled"]
     print(f"\nOutput {r['y']}, Nd = {r['Nd']}, {c.n} samples"
           + (f", nonlinear parameters fitted on the first {r['n_train']}" if r["n_train"] else ""))
@@ -176,13 +194,6 @@ def print_fit(r):
     sums = [f"{name} {r['theta'][sl].sum():.4g}" for name, sl in r["theta_of"].items()
             if sl.stop > sl.start]
     print("\nSum over lags:  " + "  ".join(sums))
-    print(f"One-step RMSE: {r['rmse']:.4f}, residual sd: {r['sigma']:.4f}")
-    if r["sim"] is not None:
-        if r["n_train"]:
-            print(f"Simulation RMSE: training {r['rmse_train']:.3f}, "
-                  f"after training period {r['rmse_test']:.3f}, all {r['rmse_sim']:.3f}")
-        else:
-            print(f"Simulation RMSE: {r['rmse_sim']:.3f}")
 
 
 def fit_row(r, label=None):
