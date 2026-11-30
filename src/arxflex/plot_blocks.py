@@ -9,7 +9,7 @@ from .plot_helpers import _time_stamps
 
 
 def plot_blocks(r, show_knots=True, xlim=None, sigmoid_range=(0.02, 0.98),
-                sim_range=True, max_day=(), per_day=None, time=None, data=None,
+                sim_range=True, max_day="auto", per_day=None, time=None, data=None,
                 max_day_layout="side", max_by="day"):
     """One figure per nonlinear function (s() or v()) of the model, drawn
     against its input at the fitted parameters.
@@ -33,7 +33,9 @@ def plot_blocks(r, show_knots=True, xlim=None, sigmoid_range=(0.02, 0.98),
                  data the function multiplies. Which Ps is set by `max_by`.
                  The first panel also shows that Ps, on a right-hand axis.
                  Terms the model doesn't have are skipped, so one list can be
-                 used for several models.
+                 used for several models. "auto" (default): every s() term
+                 multiplied by a data column, e.g. "s(timeofday) * Ps" (when
+                 the days can be found, for max_by="day"); () for none.
     max_by     : "day" (default): Ps of the day with the largest daily sum
                  of Ps (the sunniest day).
                  "slot": for each value of the function's input, e.g. each
@@ -56,11 +58,17 @@ def plot_blocks(r, show_knots=True, xlim=None, sigmoid_range=(0.02, 0.98),
     if max_by not in ("slot", "day"):
         raise ValueError(f"max_by must be 'slot' or 'day', not {max_by!r}")
     cm = r["compiled"]
+    if per_day is None and time is None:
+        time = r.get("time")                    # from the time column of the data
+    auto = isinstance(max_day, str) and max_day == "auto"
+    if auto:
+        found_days = per_day is not None or time is not None or max_by == "slot"
+        max_day = [t.name for t in cm.terms
+                   if isinstance(t.block, BSplineBlock) and np.ndim(t.const) > 0
+                   and found_days]
     max_day = [max_day] if isinstance(max_day, str) else list(max_day)
     max_day = [nm for nm in max_day
                if any(t.name == nm and t.block is not None for t in cm.terms)]
-    if per_day is None and time is None:
-        time = r.get("time")                    # from the time column of the data
     days = (_days(len(r["y_data"]), per_day, time, data)
             if max_day and max_by == "day" else None)
 

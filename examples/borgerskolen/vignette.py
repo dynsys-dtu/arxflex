@@ -204,7 +204,6 @@ plot_acf(fit, name=f"C{room} sigmoid");
 
 # %% [markdown]
 # Yep, significant ACF, and a bit exponential decay, so add one more AR lag:
-
 # %%
 model_sigmoid = {
     "AR": 2,
@@ -263,7 +262,7 @@ plot_simulation(fit, name=f"C{room} sigmoid", top=["Tset"],
 # %% [markdown]
 # The solar 
 # %%
-plot_blocks(fit, max_day="Solar", max_by="day", time=df["time"]);
+plot_blocks(fit);
 
 # %% [markdown]
 # ## Specifying a model
