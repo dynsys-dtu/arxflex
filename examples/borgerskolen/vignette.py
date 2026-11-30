@@ -10,6 +10,32 @@
 #       text: |
 #         <style>
 #         .cell-output-display img { max-width: 100%; height: auto; cursor: zoom-in; }
+#         /* Printed output: a light box with a coloured bar and a label */
+#         .cell-output-stdout pre {
+#           background: #f4f8fb;
+#           border-left: 4px solid #4a90c2;
+#           padding: 0.6em 0.9em;
+#           font-size: 0.85em;
+#         }
+#         .cell-output-stdout::before {
+#           content: "Output";
+#           display: block;
+#           font-size: 0.75em;
+#           color: #4a90c2;
+#           font-weight: 600;
+#         }
+#         /* Code cells: a green bar and a label */
+#         div.cell-code {
+#           border-left: 4px solid #3a9a5b;
+#           padding-left: 0.5em;
+#         }
+#         div.cell-code::before {
+#           content: "Code";
+#           display: block;
+#           font-size: 0.75em;
+#           color: #3a9a5b;
+#           font-weight: 600;
+#         }
 #         </style>
 #         <script>
 #         // Click a figure: open it at full resolution in a new tab, to zoom.
@@ -54,11 +80,13 @@
 # %% [markdown]
 # ## Setup
 #
-# `arxflex` holds the modelling functions. `arxflex_borgerskolen` holds only
-# the example data and a few helpers to find the columns of a room.
+# Two packages are available: `arxflex` holds the modelling
+# functions. `arxflex_borgerskolen` holds only the example data and a
+# few helpers to find the columns of a room.
 #
 
 # %%
+#| echo: false
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -122,7 +150,7 @@ def room_frame(data, room):
         "timeofday": (time.dt.hour + time.dt.minute / 60).to_numpy(float),
     })
 
-room = "1.09"
+room = "0.06"
 available_rooms(data)
 df = room_frame(data, room)
 
@@ -159,7 +187,7 @@ fit = fitmodel(df, "Ti", model_sigmoid)
 # %% [markdown]
 # See the estimation and optimization results of the entire period using the fit
 # %%
-print_fit(fit)
+print_fit(fit, "RMSE")
 
 # %% [markdown]
 # #### Plot the forecast over time
@@ -174,7 +202,7 @@ plot_acf(fit, name=f"C{room} sigmoid");
 
 
 # %% [markdown]
-# Yep, significant ACF, and a bit exponential decay, so add one more AR lag
+# Yep, significant ACF, and a bit exponential decay, so add one more AR lag:
 
 # %%
 model_sigmoid = {
@@ -186,22 +214,24 @@ model_sigmoid = {
 fit = fitmodel(df, "Ti", model_sigmoid)
 
 # %% [markdown]
-# #### Better ACF of the one-step residuals now?
-# Yes, now no significant ACF :)
+# Yes, now not much significant ACF :)
 # %% 
 plot_acf(fit, name=f"C{room} sigmoid");
 
 # %% [markdown]
 # #### Check residuals for solar impact
-# Sunny against cloudy days, side by side on the same scales: a morning bump in
-# the residuals that is there on sunny days only points to direct solar gain.
+# Sunny against cloudy days, side by side on the same scales: A slight morning bump in
+# the residuals on sunny days only points to a direct solar gain:
 
 # %%
 plot_daily_residuals(fit, df, "Ps", 3.0, ["above", "below"],
                      name=f"Room C{room}", unit="kW/m²", daily_unit="kWh/m²");
 
+
 # %% [markdown]
-# The full models
+# ### Add a solar part
+# It is fitted with a spline function of the time of day. The knot points position are optimized:
+
 # %%
 model_sigmoid = {
     "AR": 2,
@@ -212,12 +242,20 @@ model_sigmoid = {
 
 # %%
 fit = fitmodel(df, "Ti", model_sigmoid)
-print_fit(fit)
-#
+print_fit(fit, "RMSE")
+
+# %% [markdown]
 # Sunny against cloudy days, side by side on the same scales: a morning bump in
-# the residuals that is there on sunny days only points to direct solar gain.
+# the residuals only sunny days points to direct solar gain enters the room:
+
+# %%
 plot_daily_residuals(fit, df, "Ps", 3.0, ["above", "below"],
                      name=f"Room C{room}", unit="kW/m²", daily_unit="kWh/m²");
+
+# %% [markdown]
+# A slight reduction in the bump around 9-10
+
+# %%
 #
 plot_acf(fit, name=f"C{room} sigmoid");
 #
@@ -424,7 +462,7 @@ plt.show()
 
 # %%
 fig, ax = plt.subplots(figsize=(5, 3.6))
-x = np.linspace(-4, 4, 300)
+x = np.linspace(-10, 10, 300)
 for label in ("sigmoid", "pchip valve"):
     ax.plot(x, fits[label]["functions"]["Heating"](x), label=label)
 ax.set_xlabel("Tset - Ti [°C]")
