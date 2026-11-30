@@ -10,7 +10,7 @@ from .plot_helpers import _time_stamps
 
 def plot_blocks(r, show_knots=True, xlim=None, sigmoid_range=(0.02, 0.98),
                 sim_range=True, max_day=(), per_day=None, time=None, data=None,
-                max_day_layout="side", max_by="slot"):
+                max_day_layout="side", max_by="day"):
     """One figure per nonlinear function (s() or v()) of the model, drawn
     against its input at the fitted parameters.
 
@@ -34,11 +34,11 @@ def plot_blocks(r, show_knots=True, xlim=None, sigmoid_range=(0.02, 0.98),
                  The first panel also shows that Ps, on a right-hand axis.
                  Terms the model doesn't have are skipped, so one list can be
                  used for several models.
-    max_by     : "slot" (default): for each value of the function's input,
-                 e.g. each time of day, the largest Ps at that value over the
-                 whole period (a clear-sky envelope). "day": Ps of the day
-                 with the largest daily sum of Ps (the sunniest day), which
-                 needs `per_day` or `time`.
+    max_by     : "day" (default): Ps of the day with the largest daily sum
+                 of Ps (the sunniest day), which needs `per_day` or `time`.
+                 "slot": for each value of the function's input, e.g. each
+                 time of day, the largest Ps at that value over the whole
+                 period (a clear-sky envelope).
     per_day, time, data : how samples are grouped into days for
                  max_by="day": calendar days of the time stamps `time` (or of
                  the column `time` of `data`), or else blocks of `per_day`

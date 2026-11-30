@@ -263,8 +263,8 @@ plot_simulation(fit, name=f"C{room} sigmoid", per_day=PER_DAY, top=["Tset"],
                 inputs=["Ta", "Ps"]);
 # %% [markdown]
 # The solar 
-#
-plot_blocks(fit, max_day="Solar", time=df["time"]);
+# %%
+plot_blocks(fit, max_day="Solar", max_by="day", time=df["time"]);
 
 # %% [markdown]
 # ## Specifying a model
