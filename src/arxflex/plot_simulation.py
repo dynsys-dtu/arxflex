@@ -20,7 +20,9 @@ def plot_simulation(r, name="model", inputs=(), reginput=(), regcontribution="al
               that term contributes to the design matrix, i.e. the formula
               evaluated at the fitted nonlinear parameters, which is how the
               nonlinear function actually enters the regression; "all" gives
-              one panel per term of the model
+              one panel per term of the model. Names the model doesn't have are
+              ignored, so the same list can be used for models with different
+              terms
     regcontribution: term names, given as for `reginput`; plots the term's
               regression input times the sum of its coefficients over the
               lags, sum(theta) * term(k): the change of the output per sample

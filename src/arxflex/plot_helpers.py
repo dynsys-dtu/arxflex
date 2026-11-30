@@ -137,7 +137,7 @@ def stacked_figure(r, draw_top, title, axis, inputs=(), reginput=(),
     import matplotlib.pyplot as plt
 
     inputs = as_panels(inputs)
-    reginput = term_panels(r, reginput, "reginput")
+    reginput = term_panels(r, reginput, "reginput", ignore_unknown=True)
     regcontribution = term_panels(r, regcontribution, "regcontribution",
                                   with_ar=True, ignore_unknown=True)
     t = axis.t

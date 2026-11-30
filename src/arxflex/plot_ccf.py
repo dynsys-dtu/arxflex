@@ -18,7 +18,8 @@ def plot_ccf(r, name="model", inputs=(), reginput=(), data=None, maxlag=40):
               by side in one panel, e.g. ["Ps", ["Ta", "Tset"]]
     reginput: term names, given as for `inputs`; the term's regression input,
               i.e. the formula evaluated at the fitted nonlinear parameters.
-              With neither `inputs` nor `reginput`: one panel per term.
+              With neither `inputs` nor `reginput`: one panel per term. Names
+              the model doesn't have are ignored.
     data    : the data frame, needed only for `inputs` that no formula uses
     maxlag  : largest lag, in samples, e.g. the samples of one day
 
@@ -39,7 +40,10 @@ def plot_ccf(r, name="model", inputs=(), reginput=(), data=None, maxlag=40):
               for panel in as_panels(inputs)]
     panels += [[(f"{nm}\n(regression input)" if len(panel) == 1 else nm,
                  reg_column(r, nm)) for nm in panel]
-               for panel in term_panels(r, reginput, "reginput")]
+               for panel in term_panels(r, reginput, "reginput", ignore_unknown=True)]
+    if not panels:
+        raise ValueError("nothing to plot: none of the names in reginput is a "
+                         f"term of the model {[t.name for t in r['compiled'].terms]}")
 
     fig, axes = plt.subplots(len(panels), 1, figsize=(8, 1.2 + 1.9 * len(panels)),
                              sharex=True, squeeze=False)
