@@ -10,7 +10,9 @@
 #       text: |
 #         <style>
 #         .cell-output-display img { max-width: 100%; height: auto; cursor: zoom-in; }
-#         /* Printed output: a light box with a coloured bar and a label */
+#         /* Printed output: a light box with a coloured bar and a label,
+#            indented by about two characters */
+#         .cell-output-stdout { margin-left: 2ch; }
 #         .cell-output-stdout pre {
 #           background: #f4f8fb;
 #           border-left: 4px solid #4a90c2;
