@@ -35,14 +35,15 @@ def plot_blocks(r, show_knots=True, xlim=None, sigmoid_range=(0.02, 0.98),
                  Terms the model doesn't have are skipped, so one list can be
                  used for several models.
     max_by     : "day" (default): Ps of the day with the largest daily sum
-                 of Ps (the sunniest day), which needs `per_day` or `time`.
+                 of Ps (the sunniest day).
                  "slot": for each value of the function's input, e.g. each
                  time of day, the largest Ps at that value over the whole
                  period (a clear-sky envelope).
     per_day, time, data : how samples are grouped into days for
                  max_by="day": calendar days of the time stamps `time` (or of
                  the column `time` of `data`), or else blocks of `per_day`
-                 samples counted from the first sample
+                 samples counted from the first sample; by default the time
+                 stamps of the fit (when the data had a time column)
     max_day_layout : "side" (default) draws the two panels of a `max_day`
                  figure side by side, "stacked" one above the other
 
@@ -58,6 +59,8 @@ def plot_blocks(r, show_knots=True, xlim=None, sigmoid_range=(0.02, 0.98),
     max_day = [max_day] if isinstance(max_day, str) else list(max_day)
     max_day = [nm for nm in max_day
                if any(t.name == nm and t.block is not None for t in cm.terms)]
+    if per_day is None and time is None:
+        time = r.get("time")                    # from the time column of the data
     days = (_days(len(r["y_data"]), per_day, time, data)
             if max_day and max_by == "day" else None)
 
@@ -151,7 +154,8 @@ def _days(n, per_day, time, data):
         return day, str
     if per_day:
         return np.arange(n) // int(round(per_day)), lambda d: f"day {d + 1}"
-    raise ValueError("max_day needs per_day or time to find the days")
+    raise ValueError("max_day needs per_day or time to find the days "
+                     "(or data with a time column in fitmodel)")
 
 
 def _draw_max_day(ax_top, ax, r, term, block, p, days):

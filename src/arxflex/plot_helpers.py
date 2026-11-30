@@ -153,6 +153,8 @@ class TimeAxis:
 
     def __init__(self, r, per_day=None, time=None, data=None, xlim=None):
         n = len(r["y_data"])
+        if per_day is None and time is None:
+            per_day = r.get("per_day")          # from the time column of the data
         self.dates = time is not None
         if self.dates:
             t = _time_stamps(data[time] if isinstance(time, str) else time)

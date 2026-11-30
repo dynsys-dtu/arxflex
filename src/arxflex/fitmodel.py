@@ -37,7 +37,7 @@ from .simulate_model import simulate_model
 
 def fitmodel(data, y, model, lags=None, n_train=None, refit_on_all_data=True,
              method="SLSQP", options=None, x0=None, callback=None, simulate=True,
-             bad_fit=BAD_FIT):
+             bad_fit=BAD_FIT, time=None):
     """Fit the model to the data.
 
     data   : data frame holding the output and all input variables
@@ -56,6 +56,12 @@ def fitmodel(data, y, model, lags=None, n_train=None, refit_on_all_data=True,
              starting values of the blocks
     simulate: also simulate the output from the inputs only (default True)
     bad_fit: objective value returned for invalid nonlinear parameters
+    time   : name of the column with the time stamps of the samples (default:
+             a date-time column named "time", or else the only date-time
+             column of the data; none is fine too). The samples must be
+             equidistant; the sampling time is taken from the first two time
+             stamps and gives `per_day`, which the plot functions use for a
+             time axis in days
 
     Missing values: a NaN in the output or in an input enters the design matrix
     through every lag it appears in, and those rows are dropped from the least
@@ -78,8 +84,11 @@ def fitmodel(data, y, model, lags=None, n_train=None, refit_on_all_data=True,
       rmse_train, rmse_test        simulation RMSE before / after n_train
       res                          the optimiser result (None if nothing to optimise)
       compiled, fit_compiled       the CompiledModel on all / on the training data
+      time, per_day                the time stamps and the samples per day
+                                   (None when the data has no time column)
     """
     full = compile_model(data, y, model, lags=lags, bad_fit=bad_fit)
+    stamps, per_day = _time_column(data, time)
     fit = full.restrict(n_train) if n_train else full
 
     res = None
@@ -132,6 +141,7 @@ def fitmodel(data, y, model, lags=None, n_train=None, refit_on_all_data=True,
         rmse=float(np.sqrt(np.mean(resid[ok] ** 2))),
         n_used=int(len(yv)), rows_used=used,
         res=res, n_train=n_train, compiled=full, fit_compiled=fit,
+        time=stamps, per_day=per_day,
         sim=None, sim_err=None, rmse_sim=np.nan, rmse_train=np.nan, rmse_test=np.nan,
     )
     if simulate:
@@ -147,6 +157,31 @@ def fitmodel(data, y, model, lags=None, n_train=None, refit_on_all_data=True,
                  rmse_train=_rmse(err[:n]) if n else np.nan,
                  rmse_test=_rmse(err[n:]) if n else np.nan)
     return r
+
+
+def _time_column(data, name=None):
+    """(time stamps, samples per day) from the date-time column `name` of the
+    data, or from the one found by itself (see fitmodel); (None, None) when
+    there is none. per_day comes from the first two time stamps."""
+    try:
+        import pandas as pd
+    except ImportError:                      # data without pandas: no time column
+        return None, None
+    if name is None:
+        cols = [c for c in data.columns
+                if pd.api.types.is_datetime64_any_dtype(data[c])]
+        if not cols:
+            return None, None
+        name = "time" if "time" in cols else cols[0]
+    elif name not in data.columns:
+        raise ValueError(f"time column {name!r} is not a column of the data")
+    stamps = pd.DatetimeIndex(data[name])
+    if len(stamps) < 2:
+        return stamps, None
+    dt = (stamps[1] - stamps[0]).total_seconds()
+    if not dt > 0:
+        raise ValueError(f"the first two time stamps of {name!r} are not increasing")
+    return stamps, 86400.0 / dt
 
 
 def print_fit(r, part=None):

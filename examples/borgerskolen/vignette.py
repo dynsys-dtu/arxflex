@@ -137,7 +137,6 @@ print(" ".join(available_rooms(data)))
 # %%
 #| echo: false
 TFOR = 60.0          # assumed forward temperature [°C]
-PER_DAY = 48         # samples per day (30 min)
 
 def room_frame(data, room):
     """The columns one room's models use, with short names."""
@@ -194,7 +193,7 @@ print_fit(fit, "RMSE")
 # %% [markdown]
 # #### Plot the forecast over time
 # %%
-plot_simulation(fit, name=f"C{room} sigmoid", per_day=PER_DAY, top=["Tset"],
+plot_simulation(fit, name=f"C{room} sigmoid", top=["Tset"],
                 inputs=["Ta", "Ps"]);
 
 # %% [markdown]
@@ -259,7 +258,7 @@ plot_daily_residuals(fit, df, "Ps", 3.0, ["above", "below"],
 # %% [markdown]
 # Simulation is now much better:
 # %%
-plot_simulation(fit, name=f"C{room} sigmoid", per_day=PER_DAY, top=["Tset"],
+plot_simulation(fit, name=f"C{room} sigmoid", top=["Tset"],
                 inputs=["Ta", "Ps"]);
 # %% [markdown]
 # The solar 
@@ -343,7 +342,7 @@ plot_blocks(fit_sigmoid, max_day="Solar", time=df["time"]);
 # over the period: the heat that comes in also goes out.
 
 # %%
-plot_simulation(fit_sigmoid, name=f"C{room} sigmoid", per_day=PER_DAY, top=["Tset"],
+plot_simulation(fit_sigmoid, name=f"C{room} sigmoid", top=["Tset"],
                 inputs=["Ta", "Ps"]);
 
 # %% [markdown]
@@ -362,7 +361,7 @@ plot_simulation(fit_sigmoid, name=f"C{room} sigmoid", per_day=PER_DAY, top=["Tse
 # %%
 for kind in ["sample", "gain", "gain_loop"]:
     plot_simulation(fit_sigmoid, name=f"C{room} sigmoid, contribution={kind!r}",
-                    per_day=PER_DAY, top=["Tset"], contribution=kind)
+                    top=["Tset"], contribution=kind)
 # The denominators of the two gains
 a_sum = fit_sigmoid["theta"][fit_sigmoid["theta_of"]["AR"]].sum()
 amb_sum = fit_sigmoid["theta"][fit_sigmoid["theta_of"]["Ambient"]].sum()
@@ -386,7 +385,7 @@ plot_acf(fit_sigmoid, name=f"C{room} sigmoid");
 # `xlim=(10, 13)` for days 10 to 13.
 
 # %%
-plot_residuals(fit_sigmoid, name=f"C{room} sigmoid", per_day=PER_DAY, top=["Tset"],
+plot_residuals(fit_sigmoid, name=f"C{room} sigmoid", top=["Tset"],
                inputs=["Ta", "Ps"],
                regcontribution=[["Ambient", "Solar", "Heating"]]);
 
@@ -465,7 +464,7 @@ summary[["n_nonlinear", "success", "S", "sigma", "rmse_onestep", "rmse"]].round(
 
 # %%
 fig, ax = plt.subplots(figsize=(10, 3.5))
-t = np.arange(len(df)) / PER_DAY
+t = np.arange(len(df)) / fit_sigmoid["per_day"]
 ax.plot(t, df["Ti"], color="black", lw=1, label="measured")
 for label, f in fits.items():
     ax.plot(t, f["sim"], lw=1, label=f"{label} ({f['rmse_sim']:.3f})")
@@ -505,10 +504,10 @@ plt.show()
 # `rmse_train` and `rmse_test` give the simulation error on each part.
 
 # %%
-n_train = 20 * PER_DAY       # the first 20 days
+n_train = int(20 * fit_sigmoid["per_day"])   # the first 20 days
 fit_val = fitmodel(df, "Ti", model_sigmoid, n_train=n_train, refit_on_all_data=False)
 print(f"simulation RMSE: training {fit_val['rmse_train']:.3f}, test {fit_val['rmse_test']:.3f}")
-plot_simulation(fit_val, name=f"C{room} sigmoid, validation", per_day=PER_DAY, top=["Tset"]);
+plot_simulation(fit_val, name=f"C{room} sigmoid, validation", top=["Tset"]);
 plt.show()
 
 # %% [markdown]

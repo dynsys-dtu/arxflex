@@ -37,7 +37,9 @@ def plot_simulation(r, name="model", inputs=(), reginput=(), regcontribution="al
               used for models with different terms
     data    : the data frame, needed only for `inputs` that no formula uses, or
               when `time` is a column name
-    per_day : samples per day; given, the time axis is in days instead of samples
+    per_day : samples per day; given, the time axis is in days instead of
+              samples. By default it comes from the fit, when the data had a
+              time column (see fitmodel)
     time    : time stamps of the samples, one per row of the data the model was
               fitted to, or the name of that column in `data`; given, the time
               axis shows them (and `per_day` is not needed)
