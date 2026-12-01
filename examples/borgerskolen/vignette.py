@@ -535,16 +535,16 @@ plt.show()
 # radiator controlled by the room's own thermostat, which may not hold
 # everywhere.
 
-# # %%
-# rows = []
-# for r in available_rooms(data):
-#     try:
-#         f = fitmodel(room_frame(data, r), "Ti", model_sigmoid)
-#         rows.append(fit_row(f, f"C{r}"))
-#     except Exception as err:          # e.g. too many missing values
-#         print(f"C{r}: {err}")
-# rooms_table = pd.DataFrame(rows).set_index("model")
-# rooms_table[["success", "S", "rmse_onestep", "rmse"]].sort_values("rmse").round(4)
+# %%
+rows = []
+for r in available_rooms(data):
+    try:
+        f = fitmodel(room_frame(data, r), "Ti", model_sigmoid)
+        rows.append(fit_row(f, f"C{r}"))
+    except Exception as err:          # e.g. too many missing values
+        print(f"C{r}: {err}")
+rooms_table = pd.DataFrame(rows).set_index("model")
+rooms_table[["success", "S", "rmse_onestep", "rmse"]].sort_values("rmse").round(4)
 
 # %% [markdown]
 # ## Using your own data
