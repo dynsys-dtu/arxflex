@@ -44,7 +44,9 @@ jobs:
         env:
           MPLBACKEND: Agg
         run: |
-          quarto render vignette.py --to html
+          # --no-cache: the vignette's execute cache (for local renders)
+          # needs jupyter-cache, and a fresh runner has nothing cached anyway
+          quarto render vignette.py --to html --no-cache
           mkdir -p "$GITHUB_WORKSPACE/_site"
           cp vignette.html "$GITHUB_WORKSPACE/_site/index.html"
 
