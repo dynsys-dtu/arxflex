@@ -71,7 +71,10 @@ The original processed file was never available; this is a rebuild.
 by default, to align the weather data with the building data
 (`weather_shift=2`); `check_fitmodel.py` uses `weather_shift=0`, the data as
 the legacy notebook had it, so its reference values below hold for that.
-The CSV itself is built from:
+The notebook's columns come first, rebuilt exactly; `build_data.py` then
+appends the other channels of the raw data (`load_extra_channels()`: district
+heating meter, heat exchangers, meters, room sensors, and `Pheat`, the heat
+load in kW), which the legacy code never reads. The CSV itself is built from:
 
 - `inchannels15min.csv`: raw 15-min building data, taken from the Borgerskolen
   data dump `2021-04-13_data-csv.zip`.

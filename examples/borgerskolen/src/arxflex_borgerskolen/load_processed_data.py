@@ -6,8 +6,10 @@ DATA_FILE = Path(__file__).resolve().parent / "borgerskolen_experiment.csv"
 
 
 def load_processed_data(path=None, weather_shift=2):
-    """Load borgerskolen_experiment.csv (the notebook's `proccessed_data`).
-    30-min data, 2021-03-01 00:30 to 2021-03-27 23:30 UTC, 1295 rows.
+    """Load borgerskolen_experiment.csv: the notebook's `proccessed_data`,
+    followed by the building's other channels, e.g. the heat load `Pheat`
+    [kW] (see the README of the example). 30-min data, 2021-03-01 00:30 to
+    2021-03-27 23:30 UTC, 1295 rows.
 
     path : the CSV to read; by default the copy installed with this package.
     weather_shift : samples by which the weather data, the outdoor
