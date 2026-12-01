@@ -1,6 +1,6 @@
 # arxflex-borgerskolen
 
-Example data for [arxflex](https://github.com/pederbacher/arxflex): 30-min room temperatures and
+Example data for [arxflex](https://github.com/dynsys-dtu/arxflex): 30-min room temperatures and
 thermostat set-points for 16 rooms in Borgerskolen, 1-27 March 2021, with
 outdoor temperature and global radiation from DMI station 06188 (Sjaelsmark),
 and the building's other channels: the district heating meter (heat load
@@ -65,7 +65,7 @@ out. The units are not documented in the raw data: MWh and m³ are inferred
 same power as the heat meter), so check them before relying on them.
 
 The data are licensed under CC BY 4.0; the weather data are from the Danish
-Meteorological Institute (DMI). See [`DATA_LICENSE.md`](https://github.com/pederbacher/arxflex/blob/main/examples/borgerskolen/DATA_LICENSE.md).
+Meteorological Institute (DMI). See [`DATA_LICENSE.md`](https://github.com/dynsys-dtu/arxflex/blob/main/examples/borgerskolen/DATA_LICENSE.md).
 
 ## Folders (repository only, not installed)
 

@@ -23,8 +23,8 @@ classifiers = [
 dependencies = ["arxflex", "pandas"]
 
 [project.urls]
-Homepage = "https://github.com/pederbacher/arxflex/tree/main/examples/borgerskolen"
-Source = "https://github.com/pederbacher/arxflex"
+Homepage = "https://github.com/dynsys-dtu/arxflex/tree/main/examples/borgerskolen"
+Source = "https://github.com/dynsys-dtu/arxflex"
 
 [tool.setuptools.packages.find]
 where = ["src"]

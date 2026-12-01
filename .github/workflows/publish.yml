@@ -8,7 +8,7 @@
 # publisher" before the first upload): Account settings -> Publishing ->
 # Add a new pending publisher, with
 #   PyPI project name: arxflex   (and again: arxflex-borgerskolen)
-#   Owner: pederbacher   Repository: arxflex
+#   Owner: dynsys-dtu   Repository: arxflex
 #   Workflow: publish.yml   Environment: pypi
 name: Publish to PyPI
 
