@@ -20,7 +20,7 @@ def run(*cmd):
 
 
 # Render the vignette, reusing the cached cells
-run("quarto", "render", "vignette.py")
+#run("quarto", "render", "vignette.py")
 
 # Render with every cell run again in a new kernel: after changing arxflex
 # (the cache only notices changed cells, and Quarto's kernel still has the old
