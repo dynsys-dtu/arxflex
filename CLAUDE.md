@@ -5,9 +5,15 @@ PCHIP valve curves), specified as formulas. The nonlinear parameters are
 optimised (SLSQP); for each trial the linear ARX parameters are found by least
 squares. Fitted models are simulated multi-step.
 
-A public repository on GitHub (GPL-3.0-or-later; the example data CC BY 4.0),
-so nothing private (keys, paths to personal data, unpublished data) may be
+A public repository (GPL-3.0-or-later; the example data CC BY 4.0), so
+nothing private (keys, paths to personal data, unpublished data) may be
 committed.
+
+The main repository is on DTU GitLab, `lab.compute.dtu.dk/packages/arxflex`
+(remote `origin`). It push-mirrors to GitHub, `github.com/dynsys-dtu/arxflex`
+(remote `github`), where the workflows run: the vignette on GitHub Pages
+(https://dynsys-dtu.github.io/arxflex/) and publishing to PyPI. Push to
+`origin` only; a direct push to GitHub makes the mirror diverge.
 
 ## Layout
 
