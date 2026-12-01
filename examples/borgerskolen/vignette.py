@@ -96,7 +96,7 @@ import matplotlib.pyplot as plt
 plt.close("all")
 plt.ion()
 
-from arxflex import (fitmodel, print_fit, fit_row, plot_simulation,
+from arxflex import (fitmodel, print_fit, fit_row, contribution, plot_simulation,
                      plot_residuals, plot_acf, plot_ccf,
                      plot_blocks, plot_daily_residuals)
 from arxflex_borgerskolen import load_processed_data, available_rooms, temperature_column
@@ -587,3 +587,73 @@ a_sum = fit_sigmoid["theta"][fit_sigmoid["theta_of"]["AR"]].sum()
 amb_sum = fit_sigmoid["theta"][fit_sigmoid["theta_of"]["Ambient"]].sum()
 print(f"1 - sum(a) = {1 - a_sum:.5f}  (gain)")
 print(f"1 - sum(a) + sum(theta_Ambient) = {1 - a_sum + amb_sum:.5f}  (gain_loop)")
+
+
+# %% [markdown]
+# ## The heat load of the building
+#
+# The district heating meter measures the heat load of the whole building,
+# `Pheat` [kW]: the heat delivered in each 30 min, as a mean power. It
+# covers the radiators of all rooms, also those without sensors, and the
+# ventilation.
+#
+# As a start, the heat load is modelled by linear regression on what the
+# radiator of each modelled room delivers. For each room, the room model is
+# fitted, and the `Heating` term's contribution is taken: the term times the
+# sum of its coefficients, `contribution(fit, "Heating")`, in °C per 30 min.
+# That is the heat from the radiator divided by the heat capacity of the room,
+# so the regression coefficient of a room is about its heat capacity:
+#
+# Pheat(k) = b0 + sum over the rooms of b_room * Heating_room(k) + e(k)
+#
+# with b_room in kW per (°C per 30 min), i.e. b_room * 0.5 h is the heat
+# capacity in kWh/°C. b0 takes the heat that the modelled rooms don't
+# explain, e.g. the ventilation and the other rooms.
+
+# %%
+heating = {}
+for r in available_rooms(data):
+    try:
+        f = fitmodel(room_frame(data, r), "Ti", model_sigmoid, simulate=False)
+        heating[f"C{r}"] = contribution(f, "Heating")
+    except Exception as err:          # e.g. too many missing values
+        print(f"C{r}: {err}")
+heating = pd.DataFrame(heating, index=data.index)
+heating.describe().T[["mean", "min", "max"]].round(3)
+
+# %% [markdown]
+# The regression, by least squares, on the same 30-min rows (the heating of
+# each room at time k against the heat delivered in the 30 min up to k: this
+# alignment fits clearly better than one sample earlier or later):
+
+# %%
+X = np.column_stack([np.ones(len(heating)), heating.to_numpy()])
+y = data["Pheat"].to_numpy(float)
+ok = np.all(np.isfinite(X), axis=1) & np.isfinite(y)
+b, *_ = np.linalg.lstsq(X[ok], y[ok], rcond=None)
+heat_pred = X @ b
+e = y - heat_pred
+print(f"RMSE {np.sqrt(np.nanmean(e ** 2)):.2f} kW, "
+      f"R² {1 - np.nanvar(e) / np.nanvar(y[ok]):.3f}, mean heat load {np.nanmean(y):.1f} kW")
+coefs = pd.DataFrame({"b [kW per °C/30 min]": b[1:],
+                      "heat capacity b * 0.5 h [kWh/°C]": b[1:] * 0.5},
+                     index=heating.columns)
+print(f"b0 = {b[0]:.2f} kW")
+coefs.round(2)
+
+# %%
+fig, axes = plt.subplots(2, 1, figsize=(10, 5), sharex=True,
+                         gridspec_kw={"height_ratios": [2, 1]})
+axes[0].plot(data["time"], y, color="black", lw=1, label="Pheat measured")
+axes[0].plot(data["time"], heat_pred, color="orangered", lw=1,
+             label="regression on the rooms' heating")
+axes[0].set_ylabel("Pheat [kW]")
+axes[0].legend(fontsize=9)
+axes[1].plot(data["time"], e, color="grey", lw=0.8)
+axes[1].axhline(0, color="black", lw=0.6)
+axes[1].set_ylabel("residual [kW]")
+axes[1].set_xlabel("Time")
+for ax in axes:
+    ax.grid(alpha=0.4)
+fig.suptitle("Heat load of the building from the heating of the modelled rooms")
+fig.tight_layout()

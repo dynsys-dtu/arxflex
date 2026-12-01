@@ -2,8 +2,8 @@
 
 import numpy as np
 
-from .plot_helpers import (INPUT_COLOURS, as_panels, data_column, reg_column,
-                           term_panels)
+from .contribution import reg_column
+from .plot_helpers import INPUT_COLOURS, as_panels, data_column, term_panels
 
 
 def plot_ccf(r, name="model", inputs=(), reginput=(), data=None, maxlag=40):
