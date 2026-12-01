@@ -53,7 +53,9 @@ def plot_daily_residuals(r, data, column, threshold, which="above", time="time",
 
     day = t.floor("D")
     hour = np.asarray(t.hour + t.minute / 60 + t.second / 3600, float)
-    dt_hours = np.median(np.diff(t.asi8)) / 3.6e12          # ns -> h
+    # in hours whatever the resolution of the time stamps (pandas 3 uses
+    # microseconds by default, pandas 2 nanoseconds)
+    dt_hours = pd.Series(t).diff().median() / pd.Timedelta(hours=1)
     daily = pd.Series(x * dt_hours).groupby(day).sum(min_count=1)
 
     ncol = len(which)
