@@ -107,10 +107,8 @@ from arxflex_borgerskolen import load_processed_data, available_rooms, temperatu
 # `load_processed_data()` returns one data frame: 1295 samples every 30 min,
 # from 1 to 27 March 2021 (UTC). It holds the temperature and thermostat
 # set-point of each room, plus the outdoor temperature `Ta` and the global
-# radiation `Ps` from the DMI weather station in Sjaelsmark. `Ta` and `Ps`
-# are moved one hour (two samples) earlier, to align the weather data with
-# the building data, so their last two values are missing
-# (`load_processed_data(weather_shift=0)` gives them unshifted).
+# radiation `Ps` from the DMI weather station in Sjaelsmark, all in UTC, and
+# the building's other channels, e.g. its heat load `Pheat` [kW].
 
 # %%
 # The dimensions of the data
@@ -250,7 +248,8 @@ plot_acf(fit, name=f"C{room} sigmoid");
 
 # %% [markdown]
 # #### Check residuals for solar impact
-# Plot residuals on sunny against cloudy days, side by side on the same scales:# %%
+# Plot residuals on sunny against cloudy days, side by side on the same scales:
+# %%
 plot_daily_residuals(fit, df, "Ps", 3.0, ["above", "below"],
                      name=f"Room C{room}", unit="kW/m²", daily_unit="kWh/m²");
 # %% [markdown]

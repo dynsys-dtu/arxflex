@@ -118,7 +118,19 @@ def old_rmse(old):
     return float(np.sqrt(np.mean(err ** 2)))
 
 
-data = load_processed_data(weather_shift=0)   # as the legacy notebook
+def notebook_weather(data):
+    """The data with the notebook's weather: Ta and Ps one hour late (Danish
+    local time next to UTC), as the legacy fits were made with. Ta_minus_Ti_C*,
+    which the legacy design matrix reads, follows Ta."""
+    data = data.copy()
+    data["Ta"], data["Ps"] = data["Ta_notebook"], data["Ps_notebook"]
+    for col in [c for c in data.columns if c.startswith("Ta_minus_Ti_C")]:
+        room_ = col[len("Ta_minus_Ti_C"):]
+        data[col] = data["Ta"] - data[temperature_column(data, room_)]
+    return data
+
+
+data = notebook_weather(load_processed_data())
 df = prepare_room(data, room)
 print(f"room C{room}, Nd = {Nd}\n")
 

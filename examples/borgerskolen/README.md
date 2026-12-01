@@ -36,7 +36,14 @@ the script that builds the file are not part of this repository. The DMI data
 were downloaded in 2026 from DMI's open data API (v2); the original analysis
 used the older v1 API, which no longer exists.
 
-The columns of the original analysis come first, rebuilt as it made them.
+The columns of the original analysis come first, rebuilt as it made them,
+except the weather: the original analysis had `Ta` and `Ps` one hour late
+(DMI's time stamps turned into Danish local time, UTC+1, next to the UTC
+building data). Here they are in UTC, with the same 30-min rules: `Ps` is
+the mean of the 30 min up to the time stamp, and `Ta` DMI's mean of the hour
+up to the time stamp, the mean of the neighbouring hours at the half hours.
+The original's values are kept as `Ta_notebook` and `Ps_notebook`, and
+`Ta_minus_Ti_C*` uses the UTC `Ta`.
 The other channels follow, with the names of the raw data:
 
 | prefix | what |

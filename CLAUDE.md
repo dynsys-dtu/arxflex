@@ -67,10 +67,13 @@ code, the process has to be restarted (or the modules reloaded).
 2021-03-01 00:30 to 2021-03-27 23:30 UTC) is built by `build_data.py`, which
 lives with the raw data in a separate, non-public data repository, not here.
 The original processed file was never available; this is a rebuild.
-`load_processed_data()` moves `Ta` and `Ps` two samples (one hour) earlier
-by default, to align the weather data with the building data
-(`weather_shift=2`); `check_fitmodel.py` uses `weather_shift=0`, the data as
-the legacy notebook had it, so its reference values below hold for that.
+The notebook's weather was one hour late: it turned DMI's UTC time stamps
+into Danish local time (UTC+1) and put the values next to the UTC building
+data row by row. `build_data.py` builds `Ta` and `Ps` in UTC (the same
+30-min rules, on the right clock; `Ps` equals the notebook's moved one
+hour, `Ta` differs in 3 rows by up to 0.1 °C) and keeps the notebook's as
+`Ta_notebook` and `Ps_notebook`. `check_fitmodel.py` uses those, so its
+reference values below are those of the notebook's data.
 The notebook's columns come first, rebuilt exactly; `build_data.py` then
 appends the other channels of the raw data (`load_extra_channels()`: district
 heating meter, heat exchangers, meters, room sensors, and `Pheat`, the heat
