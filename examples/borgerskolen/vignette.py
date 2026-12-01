@@ -120,6 +120,7 @@ print(data["time"].iloc[-1])
 # %% The available rooms
 print(" ".join(available_rooms(data)))
 
+
 # %% [markdown]
 # ### One room as a data frame
 #
@@ -143,6 +144,7 @@ def room_frame(data, room):
     time = data["time"]
     return pd.DataFrame({
         "time": time,
+        "one": 1.0,
         "Ti": data[temperature_column(data, room)].to_numpy(float),
         "Ta": data["Ta"].to_numpy(float),
         "Ps": data["Ps"].to_numpy(float),
@@ -151,9 +153,11 @@ def room_frame(data, room):
         "timeofday": (time.dt.hour + time.dt.minute / 60).to_numpy(float),
     })
 
+# Set the room to model
 room = "0.06"
 available_rooms(data)
 df = room_frame(data, room)
+
 
 # Make a ts plot
 fig, axes = plt.subplots(3, 1, figsize=(10, 6), sharex=True)
@@ -170,62 +174,84 @@ for ax in axes:
 fig.suptitle(f"Room C{room}")
 fig.tight_layout()
 
+
 # %% [markdown]
-# ## First, fit a "simple" model
-# Fit a model, with just one auto-regressive lag, and is not including the ambient and solar parts.
+# Identify an outlier, which maybe is a door or window opening, creating a sudden drop in room air temperature:
+# %%
+# A sudden drop
+df[df["time"].between("2021-03-17 06:30", "2021-03-17 08:30")]
+
+
+# %% [markdown]
+# Temperature immediately returns the step after, so mark it and the one after as missing, e.g. a bad measurement:
+# %%
+df.loc[df["time"].between("2021-03-17 07:30", "2021-03-17 08:00"), "Ti"] = np.nan
+df[df["time"].between("2021-03-17 06:30", "2021-03-17 08:30")]
+
+
+# %% [markdown]
+# ## First, an introduction example with a simple forward selection
+# %% [markdown]
+# ### Fit a too simple model
+# A too simple model: Just one auto-regressive lag, and is not including the ambient and solar parts.
 #
 # The heating part: v(sigmoid, Tset - Ti) models the heat input using a sigmoid (two hyper parameters: position and slope).
 
 # %%
-model_sigmoid = {
+model = {
     "AR": 1,
+    "Intercept": "one",
     "Ambient": "Ta - Ti",
     "Heating": "v(sigmoid, Tset - Ti) * (Tfor - Ti)",
 }
 # Fit it to the data 
-fit = fitmodel(df, "Ti", model_sigmoid)
+fit = fitmodel(df, "Ti", model)
 
 # %% [markdown]
-# Just check the RMSEs:
+# Check the RMSEs:
 # %%
 print_fit(fit, "RMSE")
 
 # %% [markdown]
-# #### Plot the forecast over time
+# Plot the residuals and inputs:
 # %%
-plot_simulation(fit, name=f"C{room} sigmoid", top=["Tset"],
-                inputs=["Ta", "Ps"]);
+plot_residuals(fit, name=f"C{room} sigmoid");
 
 # %% [markdown]
-# #### Is the ACF of the one-step residuals significant?
+# Is the ACF of the one-step residuals significant?
 # %%
 plot_acf(fit, name=f"C{room} sigmoid");
 
+# %% [markdown]
+# Yep, significant ACF, and a bit exponential decay.
 
 # %% [markdown]
-# Yep, significant ACF, and a bit exponential decay, so add one more AR lag:
+# ### Add one more AR lag
+# Count up the AR term:
 # %%
-model_sigmoid = {
+model = {
     "AR": 2,
+    "Intercept": "one",
     "Ambient": "Ta - Ti",
     "Heating": "v(sigmoid, Tset - Ti) * (Tfor - Ti)",
 }
 # Fit it to the data 
-fit = fitmodel(df, "Ti", model_sigmoid)
+fit = fitmodel(df, "Ti", model)
 
 # %% [markdown]
-# Yes, now not much significant ACF :)
+# And plot the ACF of the one-step residuals:
 # %% 
 plot_acf(fit, name=f"C{room} sigmoid");
+# %% [markdown]
+# Yes, now not much significant ACF :)
 
 # %% [markdown]
 # #### Check residuals for solar impact
-# Sunny against cloudy days, side by side on the same scales: A slight morning bump in
-# the residuals on sunny days only points to a direct solar gain:
-
-# %%
+# Plot residuals on sunny against cloudy days, side by side on the same scales:# %%
 plot_daily_residuals(fit, df, "Ps", 3.0, ["above", "below"],
                      name=f"Room C{room}", unit="kW/m²", daily_unit="kWh/m²");
+# %% [markdown]
+# A slight morning bump in the residuals on sunny days only points to a direct solar gain.
 
 
 # %% [markdown]
@@ -235,38 +261,58 @@ plot_daily_residuals(fit, df, "Ps", 3.0, ["above", "below"],
 # %%
 model_sigmoid = {
     "AR": 2,
+    "Intercept": "one",
     "Ambient": "Ta - Ti",
     "Solar": "s(timeofday, k=7, knots='free') * Ps",
     "Heating": "v(sigmoid, Tset - Ti) * (Tfor - Ti)",
 }
 
 # %% [markdown]
-# Check the RMSEs and see that they are considerably lower (before 0.1491 and 0.802):
+# Check the RMSEs and see that they are considerably lower (before, one-step RMSE: 0.1312, simulation RMSE: 0.740)
 # %%
 fit = fitmodel(df, "Ti", model_sigmoid)
 print_fit(fit, "RMSE")
 
 
 # %% [markdown]
-# Again the residuals over the time of day for sunny and less sunny days, the morning bump is slightly reduced (still some high residuals can be see, should be investigated what goes on there):
-
+# Again the residuals over the time of day for sunny and less sunny days:
 # %%
 plot_daily_residuals(fit, df, "Ps", 3.0, ["above", "below"],
                      name=f"Room C{room}", unit="kW/m²", daily_unit="kWh/m²");
+# %% [markdown]
+# The morning bump is clearly reduced.
+
 
 # %% [markdown]
-# Simulation is now much better:
+# Plot the simulation (multi-step prediction with known inputs):
 # %%
 plot_simulation(fit, name=f"C{room} sigmoid", top=["Tset"],
                 inputs=["Ta", "Ps"]);
 # %% [markdown]
-# The solar 
+# The lower plots are the contributions of each term in the model.
+
+
+# %% [markdown]
+# The solar part is a "gA daily curve", hence a coefficient from global radiation (i.e. horizontal) to the effect on the air temperature (i.e. what enters the room). The Sigmoid is the heating part, which is modelling a proportional thermostatic control:
 # %%
 plot_blocks(fit);
+# %% [markdown]
+# The room is clearly hit by direct sun in the morning.
+
+
+# %% [markdown]
+# Plot the one-step residuals and the inputs:
+# %%
+plot_residuals(fit, name=f"C{room} sigmoid", top=["Tset"],
+               inputs=["Ta", "Ps"]);
+# %% [markdown]
+# No clear patterns are left in the residuals, though a few peaks are seen, it could be further checked what goes on there.
+
 
 # %% [markdown]
 # ## Specifying a model
-#
+# A more detailed step through of specifying a model.
+# 
 # A model is a dict of formula terms:
 #
 # - `"AR": 2` uses two lags of the output, Ti(k-1) and Ti(k-2).
@@ -287,13 +333,14 @@ plot_blocks(fit);
 # %%
 model_sigmoid = {
     "AR": 2,
+    "Intercept": "one",
     "Ambient": "Ta - Ti",
-    "Solar": "s(timeofday, k=5) * Ps",
+    "Solar": "s(timeofday, k=7, knots='free') * Ps",
     "Heating": "v(sigmoid, Tset - Ti) * (Tfor - Ti)",
 }
 
 # %% [markdown]
-# ## Fitting
+# ### Fitting
 #
 # `fitmodel(data, y, model)` returns a dict with everything about the fit.
 # `print_fit()` prints a summary: the optimiser result, the hyperparameters
@@ -314,16 +361,12 @@ print("simulation RMSE:", round(fit_sigmoid["rmse_sim"], 4))
 
 
 # %% [markdown]
-# ## Analysing the fit
+# ### Analysing the fit
 # %%
-plot_blocks(fit_sigmoid, max_day="Solar", time=df["time"]);
-
-
+plot_blocks(fit_sigmoid);
 
 # %% [markdown]
-# ## Analysing the fit
-#
-# ### Simulation
+# #### Simulation
 #
 # The one-step prediction always starts from the measured temperature, so it
 # looks good almost regardless of the model. A much stricter test is a
@@ -343,29 +386,6 @@ plot_blocks(fit_sigmoid, max_day="Solar", time=df["time"]);
 # %%
 plot_simulation(fit_sigmoid, name=f"C{room} sigmoid", top=["Tset"],
                 inputs=["Ta", "Ps"]);
-
-# %% [markdown]
-# #### Testing: three versions of the contribution
-#
-# The same fit with the three choices of `contribution=`:
-#
-# - `"sample"` (default): sum(theta) * input, °C per sample.
-# - `"gain"`: the input times the DC gain of the term,
-#   sum(theta) / (1 - sum of the AR coefficients), °C in steady state. The AR
-#   panel is -Ti.
-# - `"gain_loop"`: as `"gain"`, but the Ti in `Ambient` (Ta - Ti) is moved to
-#   the left-hand side, so the denominator is 1 - sum(a) + sum(theta_Ambient),
-#   and the Ambient panel shows only gain * Ta.
-
-# %%
-for kind in ["sample", "gain", "gain_loop"]:
-    plot_simulation(fit_sigmoid, name=f"C{room} sigmoid, contribution={kind!r}",
-                    top=["Tset"], contribution=kind)
-# The denominators of the two gains
-a_sum = fit_sigmoid["theta"][fit_sigmoid["theta_of"]["AR"]].sum()
-amb_sum = fit_sigmoid["theta"][fit_sigmoid["theta_of"]["Ambient"]].sum()
-print(f"1 - sum(a) = {1 - a_sum:.5f}  (gain)")
-print(f"1 - sum(a) + sum(theta_Ambient) = {1 - a_sum + amb_sum:.5f}  (gain_loop)")
 
 # %% [markdown]
 # ### Residuals
@@ -389,19 +409,18 @@ plot_residuals(fit_sigmoid, name=f"C{room} sigmoid", top=["Tset"],
                regcontribution=[["Ambient", "Solar", "Heating"]]);
 
 # %% [markdown]
-# ### The estimated nonlinear functions
+# ## The estimated nonlinear functions
 #
 # `plot_blocks()` draws each `s()` and `v()` at the fitted parameters, with
 # the knots marked. For the solar term this is the gain over the day. For the
 # heating term it is the valve opening against `Tset - Ti`.
 #
-# With `max_day="Solar"` a lower panel shows what the solar term adds to the
-# room temperature on the sunniest day (the largest daily sum of `Ps`): the
+# Per default the sunniest day (the largest daily sum of `Ps`): the
 # function multiplied by `Ps` and by the term's estimated coefficient (summed
 # over the lags), in °C.
 
 # %%
-plot_blocks(fit_sigmoid, max_day="Solar", time=df["time"]);
+plot_blocks(fit_sigmoid);
 
 # %% [markdown]
 # The fitted functions are also available as callables, so they can be
@@ -425,23 +444,19 @@ print("valve opening at Tset - Ti = -1, 0, 1:", np.round(valve([-1.0, 0.0, 1.0])
 
 # %%
 models = {
-    "sigmoid": model_sigmoid,
     "free knots": {
         "AR": 2,
+        "Intercept": "one",
         "Ambient": "Ta - Ti",
-        "Solar": 's(timeofday, k=5, knots="free") * Ps',
+        "Solar": "s(timeofday, k=7, knots='free') * Ps",
         "Heating": "v(sigmoid, Tset - Ti) * (Tfor - Ti)",
     },
     "pchip valve": {
         "AR": 2,
+        "Intercept": "one",
         "Ambient": "Ta - Ti",
-        "Solar": "s(timeofday, k=4) * Ps",
+        "Solar": "s(timeofday, k=7, knots='free') * Ps",
         "Heating": "v(pchip, Tset - Ti, n=5) * (Tfor - Ti)",
-    },
-    "no solar": {
-        "AR": 2,
-        "Ambient": "Ta - Ti",
-        "Heating": "v(sigmoid, Tset - Ti) * (Tfor - Ti)",
     },
 }
 
@@ -449,7 +464,7 @@ fits = {"sigmoid": fit_sigmoid}
 for label, model in models.items():
     if label not in fits:
         fits[label] = fitmodel(df, "Ti", model)
-        plot_blocks(fits[label], max_day="Solar", time=df["time"]);
+        plot_blocks(fits[label]);
 
 
 # %% [markdown]
@@ -476,7 +491,7 @@ fig.tight_layout()
 plt.show()
 
 # %% [markdown]
-# ### Comparing the valve curves
+# ## Comparing the valve curves
 #
 # The fitted valve functions are callables, so the two curves can be drawn
 # together. (`plot_blocks(..., xlim=(-4, 4))` gives the
@@ -517,16 +532,16 @@ plt.show()
 # radiator controlled by the room's own thermostat, which may not hold
 # everywhere.
 
-# %%
-rows = []
-for r in available_rooms(data):
-    try:
-        f = fitmodel(room_frame(data, r), "Ti", model_sigmoid)
-        rows.append(fit_row(f, f"C{r}"))
-    except Exception as err:          # e.g. too many missing values
-        print(f"C{r}: {err}")
-rooms_table = pd.DataFrame(rows).set_index("model")
-rooms_table[["success", "S", "rmse_onestep", "rmse"]].sort_values("rmse").round(4)
+# # %%
+# rows = []
+# for r in available_rooms(data):
+#     try:
+#         f = fitmodel(room_frame(data, r), "Ti", model_sigmoid)
+#         rows.append(fit_row(f, f"C{r}"))
+#     except Exception as err:          # e.g. too many missing values
+#         print(f"C{r}: {err}")
+# rooms_table = pd.DataFrame(rows).set_index("model")
+# rooms_table[["success", "S", "rmse_onestep", "rmse"]].sort_values("rmse").round(4)
 
 # %% [markdown]
 # ## Using your own data
@@ -546,3 +561,27 @@ rooms_table[["success", "S", "rmse_onestep", "rmse"]].sort_values("rmse").round(
 # The options of each block are documented in its docstring, e.g.
 # `help(arxflex.BSplineBlock)` and `help(arxflex.PchipBlock)`. New blocks can
 # be added with `arxflex.register_block()`.
+
+
+# %% [markdown]
+# #### Testing: three versions of the contribution
+#
+# The same fit with the three choices of `contribution=`:
+#
+# - `"sample"` (default): sum(theta) * input, °C per sample.
+# - `"gain"`: the input times the DC gain of the term,
+#   sum(theta) / (1 - sum of the AR coefficients), °C in steady state. The AR
+#   panel is -Ti.
+# - `"gain_loop"`: as `"gain"`, but the Ti in `Ambient` (Ta - Ti) is moved to
+#   the left-hand side, so the denominator is 1 - sum(a) + sum(theta_Ambient),
+#   and the Ambient panel shows only gain * Ta.
+
+# %%
+for kind in ["sample", "gain", "gain_loop"]:
+    plot_simulation(fit_sigmoid, name=f"C{room} sigmoid, contribution={kind!r}",
+                    top=["Tset"], contribution=kind)
+# The denominators of the two gains
+a_sum = fit_sigmoid["theta"][fit_sigmoid["theta_of"]["AR"]].sum()
+amb_sum = fit_sigmoid["theta"][fit_sigmoid["theta_of"]["Ambient"]].sum()
+print(f"1 - sum(a) = {1 - a_sum:.5f}  (gain)")
+print(f"1 - sum(a) + sum(theta_Ambient) = {1 - a_sum + amb_sum:.5f}  (gain_loop)")
