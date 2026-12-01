@@ -118,7 +118,7 @@ def old_rmse(old):
     return float(np.sqrt(np.mean(err ** 2)))
 
 
-data = load_processed_data()
+data = load_processed_data(weather_shift=0)   # as the legacy notebook
 df = prepare_room(data, room)
 print(f"room C{room}, Nd = {Nd}\n")
 

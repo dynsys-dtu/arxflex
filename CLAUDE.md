@@ -66,7 +66,12 @@ code, the process has to be restarted (or the modules reloaded).
 `src/arxflex_borgerskolen/borgerskolen_experiment.csv` (1295 rows, 30 min,
 2021-03-01 00:30 to 2021-03-27 23:30 UTC) is built by `build_data.py`, which
 lives with the raw data in a separate, non-public data repository, not here.
-The original processed file was never available; this is a rebuild:
+The original processed file was never available; this is a rebuild.
+`load_processed_data()` moves `Ta` and `Ps` two samples (one hour) earlier
+by default, to align the weather data with the building data
+(`weather_shift=2`); `check_fitmodel.py` uses `weather_shift=0`, the data as
+the legacy notebook had it, so its reference values below hold for that.
+The CSV itself is built from:
 
 - `inchannels15min.csv`: raw 15-min building data, taken from the Borgerskolen
   data dump `2021-04-13_data-csv.zip`.

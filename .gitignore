@@ -8,3 +8,4 @@ dist/
 *.quarto_ipynb*
 vignette_files/
 vignette.html
+.ipynb_checkpoints/

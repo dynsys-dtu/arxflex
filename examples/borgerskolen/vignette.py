@@ -107,7 +107,10 @@ from arxflex_borgerskolen import load_processed_data, available_rooms, temperatu
 # `load_processed_data()` returns one data frame: 1295 samples every 30 min,
 # from 1 to 27 March 2021 (UTC). It holds the temperature and thermostat
 # set-point of each room, plus the outdoor temperature `Ta` and the global
-# radiation `Ps` from the DMI weather station in Sjaelsmark.
+# radiation `Ps` from the DMI weather station in Sjaelsmark. `Ta` and `Ps`
+# are moved one hour (two samples) earlier, to align the weather data with
+# the building data, so their last two values are missing
+# (`load_processed_data(weather_shift=0)` gives them unshifted).
 
 # %%
 # The dimensions of the data
