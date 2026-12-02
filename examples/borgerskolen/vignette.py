@@ -566,7 +566,7 @@ rooms_table[["success", "S", "rmse_onestep", "rmse"]].sort_values("rmse").round(
 
 
 # %% [markdown]
-# #### Testing: three versions of the contribution
+# ## Testing: three versions of the contribution
 #
 # The same fit with the three choices of `contribution=`:
 #
