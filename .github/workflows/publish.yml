@@ -7,9 +7,11 @@
 # One-time setup on pypi.org, for each of the two projects (as a "pending
 # publisher" before the first upload): Account settings -> Publishing ->
 # Add a new pending publisher, with
-#   PyPI project name: arxflex   (and again: arxflex-borgerskolen)
-#   Owner: dynsys-dtu   Repository: arxflex
-#   Workflow: publish.yml   Environment: pypi
+#   Owner: dynsys-dtu   Repository: arxflex   Workflow: publish.yml
+#   PyPI project name: arxflex                Environment: pypi
+#   PyPI project name: arxflex-borgerskolen   Environment: pypi-borgerskolen
+# Each package is uploaded by its own job with its own environment: PyPI
+# accepts only one pending publisher per owner/repository/workflow/environment.
 name: Publish to PyPI
 
 on:
@@ -40,7 +42,7 @@ jobs:
           name: dist
           path: dist/
 
-  publish:
+  publish-arxflex:
     needs: build
     runs-on: ubuntu-latest
     environment:
@@ -53,6 +55,30 @@ jobs:
         with:
           name: dist
           path: dist/
+
+      - name: Keep only arxflex
+        run: rm -f dist/arxflex_borgerskolen-* && ls -l dist
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
+
+  publish-borgerskolen:
+    needs: publish-arxflex      # the example depends on arxflex
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi-borgerskolen
+      url: https://pypi.org/project/arxflex-borgerskolen/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Keep only arxflex-borgerskolen
+        run: find dist -type f ! -name 'arxflex_borgerskolen-*' -delete && ls -l dist
 
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
