@@ -27,7 +27,7 @@ dependencies = ["numpy", "scipy"]
 pandas = ["pandas"]          # data frames as input to compile_model/fitmodel
 plot = ["matplotlib"]        # plot_* functions
 # the example data and what the vignette needs
-examples = ["arxflex-borgerskolen", "pandas", "matplotlib"]
+examples = ["arxflex-borgerskolen", "pandas", "matplotlib", "plotly"]
 
 [project.urls]
 Paper = "https://doi.org/10.1016/j.egyai.2022.100165"

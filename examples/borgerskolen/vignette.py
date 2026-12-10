@@ -5,11 +5,11 @@
 #   html:
 #     toc: true
 #     embed-resources: true
-#     fig-format: retina
+#     fig-format: png
 #     include-in-header:
 #       text: |
 #         <style>
-#         .cell-output-display img { max-width: 100%; height: auto; cursor: zoom-in; }
+#         .cell-output-display img, details img, figure img { max-width: 100%; height: auto; cursor: zoom-in; }
 #         /* Printed output: a light box with a coloured bar and a label,
 #            indented by about two characters */
 #         .cell-output-stdout { margin-left: 2ch; }
@@ -44,7 +44,7 @@
 #         // The images are embedded as data: URLs, which browsers don't open
 #         // as a page, so the new tab gets a blob: URL of the same image.
 #         document.addEventListener("click", function (e) {
-#           var img = e.target.closest(".cell-output-display img");
+#           var img = e.target.closest(".cell-output-display img, details img, figure img");
 #           if (!img) return;
 #           e.preventDefault();
 #           var tab = window.open("", "_blank");
@@ -75,7 +75,7 @@
 # It needs both packages and the optional extras:
 #
 # ```sh
-# pip install ".[pandas,plot]" ./examples/borgerskolen
+# pip install ".[pandas,plot]" ./examples/borgerskolen plotly
 # ```
 # -->
 
@@ -177,7 +177,7 @@ fig.tight_layout()
 
 
 # %% [markdown]
-# Identify an outlier, which maybe is a door or window opening, creating a sudden drop in room air temperature:
+# Identify an outlier, which maybe is a door or window opening, creating a sudden drop in room air temperature (this was noticed later in the modelling, so now "fixed" here in the beginning):
 # %%
 # A sudden drop
 df[df["time"].between("2021-03-17 06:30", "2021-03-17 08:30")]
@@ -213,18 +213,25 @@ fit = fitmodel(df, "Ti", model)
 # %%
 print_fit(fit, "RMSE")
 
-# %% [markdown]
-# Plot the residuals and inputs:
 # %%
-plot_residuals(fit, name=f"C{room} sigmoid");
+#| echo: false
+rmse_before_1step = fit["rmse"]
+rmse_before_sim = fit["rmse_sim"]
 
 # %% [markdown]
+# Plot the one-step residuals:
+# %%
+plot_residuals(fit, name=f"C{room}", top=["Tset"]);
+
+# %% [markdown]
+# There seems to be some regularly spaces peaks, but first let's check the auto-correlation function.
+#
 # Is the ACF of the one-step residuals significant?
 # %%
 plot_acf(fit, name=f"C{room} sigmoid");
 
 # %% [markdown]
-# Yep, significant ACF, and a bit exponential decay.
+# Yep, significant ACF, with an exponential decay pattern...more AR is needed! Adding one more AR lag is like adding one more state in a state-space model: E.g. having one state allows for only one (averaged) response, where as with to two states (or two AR lags) enables the model to handle both a fast and a slow response.
 
 # %% [markdown]
 # ### Add one more AR lag
@@ -244,10 +251,19 @@ fit = fitmodel(df, "Ti", model)
 # %% 
 plot_acf(fit, name=f"C{room} sigmoid");
 # %% [markdown]
-# Yes, now not much significant ACF :)
+# Yes, no more significant ACF left, so for now we are happy on capturing the dynamics:)
+
+# %% [markdown]
+# Check the residuals again, also, since we didn't add a solar part to the model, plot the measured solar (i.e. global radiation). Can we spot any relations?:
+# %%
+plot_residuals(fit, name=f"C{room}", top=["Tset"], inputs=["Ps"]);
+# %% [markdown]
+# It is not easy to see if there is an impact from solar.
 
 # %% [markdown]
 # #### Check residuals for solar impact
+# Check for patterns over the day, focus on relation to solar.
+#
 # Plot residuals on sunny against cloudy days, side by side on the same scales:
 # %%
 plot_daily_residuals(fit, df, "Ps", 3.0, ["above", "below"],
@@ -261,7 +277,7 @@ plot_daily_residuals(fit, df, "Ps", 3.0, ["above", "below"],
 # It is fitted with a spline function of the time of day. The knot points position are optimized:
 
 # %%
-model_sigmoid = {
+model = {
     "AR": 2,
     "Intercept": "one",
     "Ambient": "Ta - Ti",
@@ -269,12 +285,8 @@ model_sigmoid = {
     "Heating": "v(sigmoid, Tset - Ti) * (Tfor - Ti)",
 }
 
-# %% [markdown]
-# Check the RMSEs and see that they are considerably lower (before, one-step RMSE: 0.1312, simulation RMSE: 0.740)
-# %%
-fit = fitmodel(df, "Ti", model_sigmoid)
-print_fit(fit, "RMSE")
-
+# Fit it to the data 
+fit = fitmodel(df, "Ti", model)
 
 # %% [markdown]
 # Again the residuals over the time of day for sunny and less sunny days:
@@ -283,6 +295,14 @@ plot_daily_residuals(fit, df, "Ps", 3.0, ["above", "below"],
                      name=f"Room C{room}", unit="kW/m²", daily_unit="kWh/m²");
 # %% [markdown]
 # The morning bump is clearly reduced.
+
+# %% [markdown]
+# Check the one-step residuals and the inputs again:
+# %%
+plot_residuals(fit, name=f"C{room} sigmoid", top=["Tset"],
+               inputs=["Ta", "Ps"]);
+# %% [markdown]
+# No clear patterns are left in the residuals, only a few peaks, it could be further investigated what goes on there, but we leave it for now.
 
 
 # %% [markdown]
@@ -293,6 +313,13 @@ plot_simulation(fit, name=f"C{room} sigmoid", top=["Tset"],
 # %% [markdown]
 # The lower plots are the contributions of each term in the model.
 
+# %%
+#| echo: false
+#| output: asis
+print(f"Check the RMSEs and see that they are considerably lower (before, one-step "
+      f"RMSE: {rmse_before_1step:.4f}, simulation RMSE: {rmse_before_sim:.3f})")
+# %%
+print_fit(fit, "RMSE")
 
 # %% [markdown]
 # The solar part is a "gA daily curve", hence a coefficient from global radiation (i.e. horizontal) to the effect on the air temperature (i.e. what enters the room). The Sigmoid is the heating part, which is modelling a proportional thermostatic control:
@@ -303,17 +330,8 @@ plot_blocks(fit);
 
 
 # %% [markdown]
-# Plot the one-step residuals and the inputs:
-# %%
-plot_residuals(fit, name=f"C{room} sigmoid", top=["Tset"],
-               inputs=["Ta", "Ps"]);
-# %% [markdown]
-# No clear patterns are left in the residuals, though a few peaks are seen, it could be further checked what goes on there.
-
-
-# %% [markdown]
-# ## Specifying a model
-# A more detailed step through of specifying a model.
+# ## Explaining the details of specifying a model
+# A more detailed step through of specifying a model is presented in the following.
 # 
 # A model is a dict of formula terms:
 #
@@ -427,7 +445,6 @@ plot_blocks(fit_sigmoid);
 # %% [markdown]
 # The fitted functions are also available as callables, so they can be
 # evaluated directly:
-
 # %%
 valve = fit_sigmoid["functions"]["Heating"]
 print("valve opening at Tset - Ti = -1, 0, 1:", np.round(valve([-1.0, 0.0, 1.0]), 3))
@@ -525,6 +542,25 @@ fit_val = fitmodel(df, "Ti", model_sigmoid, n_train=n_train, refit_on_all_data=F
 print(f"simulation RMSE: training {fit_val['rmse_train']:.3f}, test {fit_val['rmse_test']:.3f}")
 plot_simulation(fit_val, name=f"C{room} sigmoid, validation", top=["Tset"]);
 plt.show()
+# %% [markdown]
+# ## Using your own data and extending blocks
+#
+# Nothing above is specific to Borgerskolen except `room_frame()`. For your
+# own data:
+#
+# 1. Make a data frame with one column per variable, using the names you want
+#    in the formulas.
+# 2. Write the model as a dict of formulas. `s(x, ...)` gives a B-spline in
+#    any variable, `v(sigmoid, x)` a sigmoid, `v(pchip, x, n=...)` a monotone
+#    spline. A term may contain at most one of these, multiplied or divided
+#    by data expressions.
+# 3. Call `fitmodel(df, "y", model)` and look at the result with `print_fit`
+#    and the `plot_*` functions.
+#
+# The options of each block are documented in its docstring, e.g.
+# `help(arxflex.BSplineBlock)` and `help(arxflex.PchipBlock)`. New blocks can
+# be added with `arxflex.register_block()`.
+
 
 # %% [markdown]
 # ## All rooms
@@ -544,26 +580,6 @@ for r in available_rooms(data):
         print(f"C{r}: {err}")
 rooms_table = pd.DataFrame(rows).set_index("model")
 rooms_table[["success", "S", "rmse_onestep", "rmse"]].sort_values("rmse").round(4)
-
-# %% [markdown]
-# ## Using your own data
-#
-# Nothing above is specific to Borgerskolen except `room_frame()`. For your
-# own data:
-#
-# 1. Make a data frame with one column per variable, using the names you want
-#    in the formulas.
-# 2. Write the model as a dict of formulas. `s(x, ...)` gives a B-spline in
-#    any variable, `v(sigmoid, x)` a sigmoid, `v(pchip, x, n=...)` a monotone
-#    spline. A term may contain at most one of these, multiplied or divided
-#    by data expressions.
-# 3. Call `fitmodel(df, "y", model)` and look at the result with `print_fit`
-#    and the `plot_*` functions.
-#
-# The options of each block are documented in its docstring, e.g.
-# `help(arxflex.BSplineBlock)` and `help(arxflex.PchipBlock)`. New blocks can
-# be added with `arxflex.register_block()`.
-
 
 # %% [markdown]
 # ## Testing: three versions of the contribution
@@ -612,9 +628,11 @@ print(f"1 - sum(a) + sum(theta_Ambient) = {1 - a_sum + amb_sum:.5f}  (gain_loop)
 
 # %%
 heating = {}
+room_fits = {}
 for r in available_rooms(data):
     try:
-        f = fitmodel(room_frame(data, r), "Ti", model_sigmoid, simulate=False)
+        f = fitmodel(room_frame(data, r), "Ti", model_sigmoid)
+        room_fits[f"C{r}"] = f
         heating[f"C{r}"] = contribution(f, "Heating")
     except Exception as err:          # e.g. too many missing values
         print(f"C{r}: {err}")
@@ -622,9 +640,76 @@ heating = pd.DataFrame(heating, index=data.index)
 heating.describe().T[["mean", "min", "max"]].round(3)
 
 # %% [markdown]
+# ### The simulation of each room
+#
+# Click a room to show its simulation, as `plot_simulation()` draws it. The
+# simulation RMSE is given after the name.
+
+# %%
+#| output: asis
+from IPython.display import display
+
+for name, f in room_fits.items():
+    print(f"\n<details><summary>{name}: simulation RMSE {f['rmse_sim']:.3f} °C</summary>\n",
+          flush=True)
+    fig = plot_simulation(f, name=f"{name} sigmoid", top=["Tset"], inputs=["Ta", "Ps"])
+    display(fig)
+    plt.close(fig)                    # or the figure is shown again at the end of the cell
+    print("\n</details>\n", flush=True)
+
+# %% [markdown]
 # The regression, by least squares, on the same 30-min rows (the heating of
 # each room at time k against the heat delivered in the 30 min up to k: this
 # alignment fits clearly better than one sample earlier or later):
+
+# %% [markdown]
+# First the data of the regression: the heating term of each room and the
+# heat load of the building, over time (click a figure to zoom):
+
+# %%
+fig, axes = plt.subplots(2, 1, figsize=(14, 7), sharex=True,
+                         gridspec_kw={"height_ratios": [1, 2]})
+axes[0].plot(data["time"], data["Pheat"], color="black", lw=1)
+axes[0].set_ylabel("Pheat [kW]")
+colors = plt.cm.tab20(np.linspace(0, 1, heating.shape[1]))
+for (name, col), c in zip(heating.items(), colors):
+    axes[1].plot(data["time"], col, lw=0.8, color=c, label=name)
+axes[1].set_ylabel("Heating [°C per 30 min]")
+axes[1].set_xlabel("Time")
+axes[1].legend(ncol=1, fontsize=8, loc="upper left", bbox_to_anchor=(1.01, 1))
+for ax in axes:
+    ax.grid(alpha=0.4)
+fig.suptitle("Heat load of the building and the heating term of each room")
+fig.tight_layout()
+
+# %% [markdown]
+# And all against all: the heat load and the heating of every room. Strongly
+# correlated rooms are hard to tell apart in the regression. Hover over a
+# point to see its values, and drag a box in a panel to select points: they
+# are then marked in all panels. Double-click to clear the selection.
+
+# %%
+import plotly.graph_objects as go
+import plotly.io as pio
+pio.renderers.default = "notebook"   # plotly.js only once in the page, not once per figure
+
+pairs = pd.concat([data["Pheat"].rename("Pheat"), heating], axis=1)
+fig = go.Figure(go.Splom(
+    dimensions=[dict(label=name, values=pairs[name].astype("float32")) for name in pairs],
+    text=data["time"].dt.strftime("%Y-%m-%d %H:%M"),
+    marker=dict(size=2, color="steelblue", opacity=0.4),
+    diagonal_visible=False, showupperhalf=False))
+fig.update_layout(title="Pairs plot: the heat load and the heating term of each room",
+                  width=1100, height=1100, dragmode="select", hovermode="closest",
+                  font=dict(size=9))
+for i in range(1, pairs.shape[1] + 1):     # the splom's axes are xaxis, xaxis2, ...
+    k = "" if i == 1 else str(i)
+    fig.layout["xaxis" + k] = dict(showticklabels=False)
+    fig.layout["yaxis" + k] = dict(showticklabels=False)
+fig.show()
+
+# %% [markdown]
+# The regression:
 
 # %%
 X = np.column_stack([np.ones(len(heating)), heating.to_numpy()])
@@ -640,6 +725,13 @@ coefs = pd.DataFrame({"b [kW per °C/30 min]": b[1:],
                      index=heating.columns)
 print(f"b0 = {b[0]:.2f} kW")
 coefs.round(2)
+
+# %% [markdown]
+# Where the rooms are in the building:
+#
+# ![Floor plans of Borgerskolen with the room names (C. G. Bruun, *Optimization
+# of Building Operation using high-resolution sensor data*, MSc thesis, DTU
+# Civil Engineering, 2019).](floorplan.png)
 
 # %%
 fig, axes = plt.subplots(2, 1, figsize=(10, 5), sharex=True,
@@ -657,3 +749,119 @@ for ax in axes:
     ax.grid(alpha=0.4)
 fig.suptitle("Heat load of the building from the heating of the modelled rooms")
 fig.tight_layout()
+
+# %% [markdown]
+# The same, interactively, with each room's estimated share of the heat load:
+# its heating term times its coefficient, `X * b`, in kW. Click a room in the
+# legend to hide or show it, double-click to show it alone. Drag a box to
+# zoom, and double-click the plot to zoom out again.
+
+# %%
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+
+contrib = pd.DataFrame(X * b, columns=["b0"] + list(heating.columns), index=data.index)
+
+fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[1/3, 2/3],
+                    vertical_spacing=0.04)
+fig.add_trace(go.Scatter(x=data["time"], y=data["Pheat"], name="Pheat",
+                         line=dict(color="black", width=1)), row=1, col=1)
+fig.add_trace(go.Scatter(x=data["time"], y=contrib.sum(axis=1, min_count=1),
+                         name="predicted", line=dict(color="orangered", width=1)),
+              row=1, col=1)
+for name in heating.columns:
+    fig.add_trace(go.Scatter(x=data["time"], y=contrib[name], name=name,
+                             line=dict(width=1)), row=2, col=1)
+fig.add_trace(go.Scatter(x=data["time"], y=contrib["b0"], name="b0",
+                         line=dict(color="grey", width=1, dash="dash")), row=2, col=1)
+fig.update_yaxes(title_text="Pheat [kW]", row=1, col=1)
+fig.update_yaxes(title_text="share of Pheat [kW]", row=2, col=1)
+fig.update_layout(title="Each room's estimated share of the heat load", height=700)
+fig.show()
+
+# %% [markdown]
+# ### The coefficients and the size of the rooms
+#
+# If b_room is about the heat capacity of the room, it should grow with the
+# size of the room. The heat a radiator can give also sets how much a room's
+# heating term weighs in the heat load, so the installed radiator power is
+# compared as well, and the external wall, through which the room loses its
+# heat. All come from C. G. Bruun, *Optimization of Building Operation using
+# high-resolution sensor data*, MSc thesis, DTU Civil Engineering, 2019:
+#
+# - **Floor area [m²]**, approximate: measured in pixels on the floor plans
+#   (Figure 6), and scaled so that the outlines of the ground and 1st floor
+#   match their gross floor areas (Table 3: 566.9 and 568.9 m²). The two
+#   floors give the same scale within 3 %. The hallways C0.08 and C0.11 are
+#   one space, split at the corner.
+# - **External wall [m]**, approximate: the length of the room's outline that
+#   lies within about 1 m of the outside on the same floor plans. The thesis
+#   gives no room heights, so this is a length, not an area; the external
+#   wall area is the length times the storey height. C2.01 and C2.04 are
+#   attic rooms: theirs is the knee wall under the sloped roof.
+# - **Radiator power [kW]**: the sum of the nominal outputs of the room's
+#   radiators at 70/40/20 °C (Appendix H). C0.07A has none listed.
+#
+# The standard errors of b come from the regression above.
+
+# %%
+room_info = pd.DataFrame({
+    #         area [m²]  external wall [m]  radiators [W]
+    "C0.01":  (32, 11.2, [1541]),
+    "C0.06":  (49,  9.0, [1541] * 2),
+    "C0.07":  (52, 10.2, [1541] * 3),
+    "C0.07A": (12,  5.9, []),
+    "C0.08":  (54, 13.1, [1541, 1541, 832]),
+    "C0.11":  (56, 21.8, [832] * 4),
+    "C0.13":  (44, 10.1, [718] * 3),
+    "C0.15":  (46, 14.3, [1720] * 3),
+    "C1.00":  (48, 18.9, [1541] * 2),
+    "C1.02":  (51,  9.6, [1541] * 2),
+    "C1.03":  (33,  6.0, [1541] * 2),
+    "C1.04":  (58, 18.6, [893, 774, 774]),
+    "C1.08":  (45,  8.5, [718] * 3),
+    "C1.09":  (45, 14.3, [832] * 3),
+    "C1.12":  (50, 14.6, [1720] * 3),
+    "C2.01":  (28,  7.5, [717] * 3),
+    "C2.04":  (72, 16.7, [717] * 8),
+}, index=["area [m²]", "external wall [m]", "radiators"]).T
+room_info["radiator power [kW]"] = room_info["radiators"].map(sum) / 1000
+variables = ["area [m²]", "external wall [m]", "radiator power [kW]"]
+
+# Standard errors of b, from the residual variance and (X'X)^-1
+n, p = X[ok].shape
+sigma2 = e[ok] @ e[ok] / (n - p)
+se = np.sqrt(sigma2 * np.diag(np.linalg.pinv(X[ok].T @ X[ok])))
+coefs["se b"] = se[1:]
+
+comp = coefs.join(room_info[variables]).astype(float)
+comp[["b [kW per °C/30 min]", "se b"] + variables].round(2)
+
+# %%
+fig, axes = plt.subplots(1, 3, figsize=(12, 4), sharey=True)
+for ax, col in zip(axes, variables):
+    ax.errorbar(comp[col], comp["b [kW per °C/30 min]"], yerr=2 * comp["se b"],
+                fmt="o", color="steelblue", ecolor="lightsteelblue", capsize=2)
+    for name, row in comp.iterrows():
+        ax.annotate(name, (row[col], row["b [kW per °C/30 min]"]),
+                    xytext=(3, 3), textcoords="offset points", fontsize=8)
+    r = np.corrcoef(comp[col], comp["b [kW per °C/30 min]"])[0, 1]
+    ax.set_title(f"correlation {r:.2f}")
+    ax.set_xlabel(col)
+    ax.axhline(0, color="black", lw=0.6)
+    ax.grid(alpha=0.4)
+axes[0].set_ylabel("b [kW per °C/30 min]  (± 2 se)")
+fig.suptitle("Regression coefficients of the heat load against the size of the rooms")
+fig.tight_layout()
+
+# %% [markdown]
+# The three together, by least squares weighted with 1 / se², so that the
+# uncertain coefficients count less:
+
+# %%
+Z = np.column_stack([np.ones(len(comp)), comp[variables]])
+w = 1 / comp["se b"].to_numpy()
+Zw = Z * w[:, None]
+g, *_ = np.linalg.lstsq(Zw, comp["b [kW per °C/30 min]"].to_numpy() * w, rcond=None)
+se_g = np.sqrt(np.diag(np.linalg.inv(Zw.T @ Zw)))
+pd.DataFrame({"estimate": g, "se": se_g}, index=["intercept"] + variables).round(2)

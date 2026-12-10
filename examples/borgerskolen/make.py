@@ -25,7 +25,7 @@ def run(*cmd):
 # Render with every cell run again in a new kernel: after changing arxflex
 # (the cache only notices changed cells, and Quarto's kernel still has the old
 # arxflex imported)
-run("quarto", "render", "vignette.py", "--cache-refresh", "--execute-daemon-restart")
+#run("quarto", "render", "vignette.py", "--cache-refresh", "--execute-daemon-restart")
 
 # Live preview in the browser, re-rendered on save; runs in the background
 preview = subprocess.Popen(["quarto", "preview", "vignette.py"], cwd=HERE, env=ENV)
