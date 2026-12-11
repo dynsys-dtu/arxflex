@@ -16,10 +16,17 @@ available_rooms(data)             # ['0.06', '0.07', ...]
 
 ## Vignette
 
-`vignette.py` is a worked example of arxflex on this data. It fits a model
-to one room, analyses the simulation, residuals and estimated functions,
-compares model structures, validates on unseen data, and fits all rooms.
-It is a Python script with `# %%` cells. Run it cell by cell, or render it:
+The vignette is a worked example of arxflex on this data, in three parts:
+
+- `vignette.py`: the data, and a first model of one room, built up step by step.
+- `vignette_models.py`: the model term by term, the simulation, residuals and
+  estimated functions, other model structures, and validation on unseen data.
+- `vignette_rooms.py`: all rooms, and the heat load of the building from the
+  heating of the rooms.
+
+Each is a Python script with `# %%` cells, and runs on its own. They share
+`vignette_header.html`, the style and the click-to-zoom script of the pages.
+Run them cell by cell, or render each, e.g.:
 
 ```sh
 quarto render vignette.py                    # HTML page with the figures

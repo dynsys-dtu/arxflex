@@ -7,5 +7,9 @@ dist/
 .jupyter_cache/
 *.quarto_ipynb*
 vignette_files/
+vignette_models_files/
+vignette_rooms_files/
 vignette.html
+vignette_models.html
+vignette_rooms.html
 .ipynb_checkpoints/

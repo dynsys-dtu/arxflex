@@ -19,13 +19,18 @@ def run(*cmd):
     subprocess.run(cmd, cwd=HERE, env=ENV, check=True)
 
 
+# The three parts of the vignette
+PARTS = ["vignette.py", "vignette_models.py", "vignette_rooms.py"]
+
+run("quarto", "render", "vignette_rooms.py")
+
 # Render the vignette, reusing the cached cells
-#run("quarto", "render", "vignette.py")
+for part in PARTS: run("quarto", "render", part)
 
 # Render with every cell run again in a new kernel: after changing arxflex
 # (the cache only notices changed cells, and Quarto's kernel still has the old
 # arxflex imported)
-#run("quarto", "render", "vignette.py", "--cache-refresh", "--execute-daemon-restart")
+#for part in PARTS: run("quarto", "render", part, "--cache-refresh", "--execute-daemon-restart")
 
 # Live preview in the browser, re-rendered on save; runs in the background
 preview = subprocess.Popen(["quarto", "preview", "vignette.py"], cwd=HERE, env=ENV)
@@ -33,8 +38,9 @@ preview = subprocess.Popen(["quarto", "preview", "vignette.py"], cwd=HERE, env=E
 # Stop the preview
 preview.terminate()
 
-# Executed notebook vignette.ipynb (needs: pip install jupytext)
-run(sys.executable, "-m", "jupytext", "--to", "ipynb", "--execute", "vignette.py")
+# Executed notebooks vignette*.ipynb (needs: pip install jupytext)
+for part in PARTS:
+    run(sys.executable, "-m", "jupytext", "--to", "ipynb", "--execute", part)
 
 # check_fitmodel.py: the new code against the legacy models
 run(sys.executable, "check_fitmodel.py")
@@ -55,11 +61,13 @@ for wheel in sorted(Path(wheel_dir).glob("*.whl")):
             print("   ", name)
 shutil.rmtree(wheel_dir)
 
-# Clean: remove the rendered page, its cache, the notebook and the temporary
-# notebooks (vignette.quarto_ipynb_1, ...) an interrupted render leaves behind
-for path in [HERE / name for name in ("vignette.html", "vignette_files", ".jupyter_cache",
-                                      ".quarto", "vignette.ipynb")] \
-            + sorted(HERE.glob("vignette.quarto_ipynb*")):
+# Clean: remove the rendered pages, the cache, the notebooks and the temporary
+# notebooks (vignette.quarto_ipynb_1, ...) an interrupted render leaves behind.
+# Not vignette_header.html, which the parts share.
+stems = [Path(part).stem for part in PARTS]
+for path in [HERE / name for name in (".jupyter_cache", ".quarto")] \
+            + [HERE / f"{stem}{ext}" for stem in stems for ext in (".html", "_files", ".ipynb")] \
+            + [p for stem in stems for p in sorted(HERE.glob(f"{stem}.quarto_ipynb*"))]:
     name = path.name
     if path.is_dir():
         shutil.rmtree(path)

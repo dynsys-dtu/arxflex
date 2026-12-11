@@ -46,8 +46,13 @@ jobs:
         run: |
           # --no-cache: the vignette's execute cache (for local renders)
           # needs jupyter-cache, and a fresh runner has nothing cached anyway
-          quarto render vignette.py --to html --no-cache
           mkdir -p "$GITHUB_WORKSPACE/_site"
+          # three parts, which link to each other by their file names;
+          # part 1 is also the start page
+          for part in vignette vignette_models vignette_rooms; do
+            quarto render "$part.py" --to html --no-cache
+            cp "$part.html" "$GITHUB_WORKSPACE/_site/"
+          done
           cp vignette.html "$GITHUB_WORKSPACE/_site/index.html"
 
       - uses: actions/configure-pages@v5

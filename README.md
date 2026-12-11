@@ -25,10 +25,12 @@ print_fit(fit)
 ```
 
 For a worked example, see the vignette, rendered with all figures at
-<https://dynsys-dtu.github.io/arxflex/>; its source is
-[`examples/borgerskolen/vignette.py`](https://github.com/dynsys-dtu/arxflex/blob/main/examples/borgerskolen/vignette.py). It
-loads the example data, fits and compares models, and analyses the results.
-Run it cell by cell, or render it to HTML with
+<https://dynsys-dtu.github.io/arxflex/>. It has three parts, with their
+source in [`examples/borgerskolen`](https://github.com/dynsys-dtu/arxflex/blob/main/examples/borgerskolen):
+`vignette.py` (an introduction: the data and a first model),
+`vignette_models.py` (specifying, analysing and comparing models) and
+`vignette_rooms.py` (all rooms and the heat load of the building). Run them
+cell by cell, or render each to HTML, e.g.
 `quarto render examples/borgerskolen/vignette.py`.
 
 ## Install
@@ -56,7 +58,7 @@ examples/borgerskolen/        example: room temperatures in Borgerskolen, March 
   src/arxflex_borgerskolen/   installed with the example: processed data + helpers
   legacy/                     the original notebook and the hand-written models
   check_fitmodel.py           checks that fitmodel() reproduces the legacy models
-  vignette.py                 worked example: fit, compare and analyse models
+  vignette*.py                worked example in three parts: fit, compare and analyse models
 ```
 
 Only `src/arxflex` is installed by the package, and only

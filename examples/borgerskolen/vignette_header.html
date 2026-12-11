@@ -1,0 +1,44 @@
+<style>
+.cell-output-display img, details img, figure img { max-width: 100%; height: auto; cursor: zoom-in; }
+/* Printed output: a light box with a coloured bar and a label,
+   indented by about two characters */
+.cell-output-stdout { margin-left: 2ch; }
+.cell-output-stdout pre {
+  background: #f4f8fb;
+  border-left: 4px solid #4a90c2;
+  padding: 0.6em 0.9em;
+  font-size: 0.85em;
+}
+.cell-output-stdout::before {
+  content: "Output";
+  display: block;
+  font-size: 0.75em;
+  color: #4a90c2;
+  font-weight: 600;
+}
+/* Code cells: a green bar and a label */
+div.cell-code {
+  border-left: 4px solid #3a9a5b;
+  padding-left: 0.5em;
+}
+div.cell-code::before {
+  content: "Code";
+  display: block;
+  font-size: 0.75em;
+  color: #3a9a5b;
+  font-weight: 600;
+}
+</style>
+<script>
+// Click a figure: open it at full resolution in a new tab, to zoom.
+// The images are embedded as data: URLs, which browsers don't open
+// as a page, so the new tab gets a blob: URL of the same image.
+document.addEventListener("click", function (e) {
+  var img = e.target.closest(".cell-output-display img, details img, figure img");
+  if (!img) return;
+  e.preventDefault();
+  var tab = window.open("", "_blank");
+  fetch(img.src).then(function (r) { return r.blob(); })
+    .then(function (b) { tab.location = URL.createObjectURL(b); });
+});
+</script>
