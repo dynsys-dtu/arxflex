@@ -25,6 +25,7 @@ from .compile_model import CompiledModel, compile_model, BAD_FIT
 from .simulate_model import simulate_model
 from .fitmodel import fitmodel, print_fit, fit_row
 from .contribution import contribution
+from .lag import lag
 from .plot_simulation import plot_simulation
 from .plot_residuals import plot_residuals
 from .plot_acf import plot_acf
@@ -38,6 +39,6 @@ __all__ = ["Block", "BlockError", "BSplineBlock", "SigmoidBlock", "PchipBlock",
            "bspline_basis", "register_block", "make_block",
            "Term", "FormulaError", "parse_formula", "least_squares",
            "CompiledModel", "compile_model", "BAD_FIT", "simulate_model",
-           "fitmodel", "print_fit", "fit_row", "contribution", "plot_simulation",
+           "fitmodel", "print_fit", "fit_row", "contribution", "lag", "plot_simulation",
            "plot_residuals", "plot_acf", "plot_ccf", "plot_blocks",
            "plot_daily_residuals"]
